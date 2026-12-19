@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gs.html — Admin Điều Phối, Phân Quyền & Thẩm Tra</title>
+  <style>
+    :root { --bg:#eef2f7; --card:#fff; --pri:#1d4ed8; --bd:#cbd5e1; --txt:#0f172a; --muted:#475569; --ok:#15803d; --warn:#b45309; --danger:#b91c1c; }
+    * { box-sizing:border-box; font-family:"Segoe UI", Arial, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:1260px; margin:0 auto; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:16px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    input, select, textarea, button { padding:8px 10px; border-radius:8px; border:1px solid var(--bd); font-size:13.5px; }
+    button { background:var(--pri); color:#fff; border:none; cursor:pointer; font-weight:600; }
+    button.ok { background:var(--ok); }
+    button.warn { background:var(--warn); }
+    button.danger { background:var(--danger); }
+    button.sec { background:#334155; }
+    button.ghost { background:#e2e8f0; color:var(--txt); }
+    .hidden { display:none !important; }
+    .badge { padding:3px 9px; border-radius:999px; background:#dbeafe; color:#1e40af; font-size:12px; font-weight:700; }
+    .pill { padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+    .QUEUED { background:#fef3c7; color:#92400e; }
+    .GRADED { background:#dcfce7; color:#166534; }
+    .AUDITED { background:#e0e7ff; color:#3730a3; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:12.5px; }
+    th, td { border:1px solid var(--bd); padding:6px 8px; text-align:left; }
+    th { background:#f1f5f9; }
+    .muted { color:var(--muted); font-size:12.5px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ĐĂNG NHẬP -->
+  <div class="card" id="loginBox">
+    <div class="row" style="justify-content:space-between;">
+      <h1 style="margin:0;">gs.html — Cổng Quản Trị, Lệnh Chấm & Thẩm Tra</h1>
+      <a href="index.html" style="font-weight:700;color:#1d4ed8;">Mở index.html (Quét bài) →</a>
+    </div>
+    <p class="muted">Dán URL Google Apps Script `/exec` để đồng bộ trực tuyến, hoặc để trống để chạy thử cục bộ.</p>
+    <div class="row" style="margin-bottom:8px;">
+      <input id="gasUrl" type="text" placeholder="URL Google Apps Script Web App (.../exec)" style="flex:1;min-width:280px;" />
+    </div>
+    <div class="row">
+      <input id="userInput" type="text" placeholder="Tài khoản (vd: admin)" value="admin" />
+      <input id="passInput" type="password" placeholder="Mật khẩu" />
+      <select id="roleInput">
+        <option value="SUPER_ADMIN">Demo: SUPER_ADMIN</option>
+        <option value="SUB_ADMIN">Demo: SUB_ADMIN</option>
+        <option value="GRADER">Demo: GRADER</option>
+      </select>
+      <button id="btnLogin">Đăng nhập</button>
+    </div>
+    <p class="muted" id="loginMsg"></p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashBox" class="hidden" style="display:grid;gap:14px;">
+    <div class="card row" style="justify-content:space-between;">
+      <div class="row">
+        <strong>Tài khoản: <span id="lblUser"></span></strong>
+        <span class="badge" id="lblRole"></span>
+        <span class="badge" id="lblMode"></span>
+        <label>Kỳ thi: <input id="examId" type="text" value="KHTN_HK1" style="width:120px;" /></label>
+        <label>Khối: <select id="khoiSel"><option>K6</option><option>K7</option><option>K8</option><option selected>K9</option></select></label>
+        <label>Lớp: <select id="lopSel"><option>9A</option><option>9B</option><option>9C</option></select></label>
+      </div>
+      <div class="row">
+        <button class="ghost" id="btnRefresh">Làm mới dữ liệu</button>
+        <button class="ghost" id="btnLogout">Đăng xuất</button>
+      </div>
+    </div>
+
+    <!-- 1. MÃ HOÁ HỌC SINH -->
+    <div class="card" id="encodeCard">
+      <h3 style="margin:0 0 6px;">1. Danh sách mã hoá học sinh theo Khối/Lớp (Chỉ SUPER_ADMIN)</h3>
+      <p class="muted">Mỗi dòng: <code>Họ tên, SBD</code> (ví dụ: <code>Nguyễn Văn An, 01</code>). Hệ thống sinh mã ẩn danh để in lên phiếu.</p>
+      <textarea id="rawStu" rows="3" style="width:100%;" placeholder="Nguyễn Văn An, 01&#10;Trần Thị Bình, 02"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnEncode">Sinh mã hoá & Lưu lớp</button>
+        <button class="sec" id="btnExportMap">Xuất bảng mã hoá (CSV)</button>
+      </div>
+      <table>
+        <thead><tr><th>Mã hoá</th><th>Họ tên</th><th>SBD</th><th>Khối/Lớp</th></tr></thead>
+        <tbody id="stuBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 2. LỆNH CHẤM, KHÓA AUDITED & THẨM TRA -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">2. Hàng chờ quét, Lệnh chấm của Admin & Thẩm tra đáp án</h3>
+        <div class="row">
+          <button class="ok" id="btnGradeQueue">Lệnh Admin: Chấm hàng chờ</button>
+          <button class="warn" id="btnRegradeAll">Chấm lại</button>
+          <button class="danger" id="btnLockAudit">Khóa sổ AUDITED</button>
+          <button class="sec" id="btnExportScores">Xuất điểm (CSV)</button>
+          <button class="sec" id="btnExportAudit">Xuất thẩm tra thô (CSV)</button>
+        </div>
+      </div>
+      <p class="muted" id="statsLine">Đang tải...</p>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Mã hoá</th><th>Họ tên (Giải mã)</th><th>SBD</th><th>Mã đề</th>
+            <th>MCQ thô</th><th>Đ-S thô</th><th>TLN thô</th><th>Trạng thái</th><th>Điểm TN</th><th>Cờ OMR</th>
+          </tr>
+        </thead>
+        <tbody id="queueBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG_KEY = "OMR_GAS_CFG_V1";
+const DB_KEY = "DEMO_KHTN_OMR_DB_V1";
+const KEYS_KEY = "DEMO_KHTN_EXAM_KEYS_V1";
+
+let session = { user: "", passHash: "", role: "", gasUrl: "", mode: "LOCAL" };
+let currentStudents = [];
+let currentRows = [];
+
+function loadSavedCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+    if (c.gasUrl) document.getElementById("gasUrl").value = c.gasUrl;
+    if (c.username) document.getElementById("userInput").value = c.username;
+  } catch (_) {}
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function callGas(action, payload = {}) {
+  if (!session.gasUrl) return { ok: false, offline: true, error: "Chưa cấu hình URL GAS" };
+  const body = JSON.stringify({
+    action,
+    auth: { username: session.user, passHash: session.passHash },
+    ...payload
+  });
+  const res = await fetch(session.gasUrl, { method: "POST", body });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (_) { return { ok: false, error: text.slice(0, 240) }; }
+}
+
+const bucketKey = () => `${document.getElementById("khoiSel").value}_${document.getElementById("lopSel").value}`;
+const readLocalDb = () => JSON.parse(localStorage.getItem(DB_KEY) || "{}");
+const saveLocalDb = (db) => localStorage.setItem(DB_KEY, JSON.stringify(db));
+
+function genCode(prefix) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return prefix + "-" + Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+}
+
+document.getElementById("btnLogin").addEventListener("click", async () => {
+  const gasUrl = document.getElementById("gasUrl").value.trim();
+  const user = document.getElementById("userInput").value.trim() || "admin";
+  const pass = document.getElementById("passInput").value;
+  const passHash = pass ? await sha256Hex(pass) : "";
+  localStorage.setItem(CFG_KEY, JSON.stringify({ gasUrl, username: user }));
+
+  if (gasUrl) {
+    session = { user, passHash, role: "", gasUrl, mode: "GAS" };
+    const out = await callGas("login", { username: user, passHash });
+    if (!out.ok) {
+      document.getElementById("loginMsg").textContent = "Đăng nhập GAS thất bại: " + out.error;
+      return;
+    }
+    session.role = out.user.role;
+  } else {
+    session = { user, passHash: "", role: document.getElementById("roleInput").value, gasUrl: "", mode: "LOCAL" };
+  }
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashBox").classList.remove("hidden");
+  document.getElementById("lblUser").textContent = session.user;
+  document.getElementById("lblRole").textContent = session.role;
+  document.getElementById("lblMode").textContent = session.mode;
+  document.getElementById("encodeCard").classList.toggle("hidden", session.role !== "SUPER_ADMIN");
+  await refreshData();
+});
+
+document.getElementById("btnLogout").addEventListener("click", () => location.reload());
+document.getElementById("btnRefresh").addEventListener("click", refreshData);
+
+async function refreshData() {
+  const khoi = document.getElementById("khoiSel").value;
+  const lop = document.getElementById("lopSel").value;
+  const examId = document.getElementById("examId").value.trim();
+  const k = `${khoi}_${lop}`;
+
+  if (session.mode === "GAS") {
+    const [stuRes, audRes] = await Promise.all([
+      session.role === "GRADER" ? Promise.resolve({ ok: true, rows: [] }) : callGas("getStudents", { khoi, lop }),
+      callGas("auditExport", { khoi, lop, examId })
+    ]);
+    currentStudents = (stuRes.ok ? stuRes.rows : []).map(s => ({ code: s.ma_hoa, name: s.ho_ten, sbd: s.sbd, bucket: k }));
+    currentRows = audRes.ok ? audRes.rows : [];
+  } else {
+    const db = readLocalDb();
+    const b = db[k] || { students: [], queue: [] };
+    const canUnmask = session.role === "SUPER_ADMIN" || session.role === "SUB_ADMIN";
+    const stuMap = Object.fromEntries(b.students.map(s => [s.code, s]));
+    currentStudents = b.students;
+    currentRows = b.queue.map(item => ({
+      submission_id: item.id,
+      ma_hoa: item.maHoa,
+      ho_ten: canUnmask ? (stuMap[item.maHoa]?.name || "[Chưa khớp mã]") : "*** (Ẩn danh)",
+      sbd: canUnmask ? (stuMap[item.maHoa]?.sbd || "") : "",
+      ma_de: item.maDe,
+      raw_mcq_json: JSON.stringify(item.rawMcq || []),
+      raw_tf_json: JSON.stringify(item.rawTf || []),
+      raw_sa_json: JSON.stringify(item.rawSa || []),
+      status: item.status,
+      total_tn: item.total || "",
+      scan_ref: item.scanRef || ""
+    }));
+  }
+
+  renderTables();
+}
+
+function renderTables() {
+  const k = bucketKey();
+  document.getElementById("stuBody").innerHTML = currentStudents.map(s =>
+    `<tr><td><strong>${s.code}</strong></td><td>${s.name}</td><td>${s.sbd}</td><td>${k}</td></tr>`
+  ).join("");
+
+  const graded = currentRows.filter(r => r.status === "GRADED" || r.status === "AUDITED").length;
+  document.getElementById("statsLine").textContent = `Lớp ${k}: ${currentStudents.length} HS đã mã hoá | Tổng bài: ${currentRows.length} | Đã chấm/khóa: ${graded}.`;
+
+  document.getElementById("queueBody").innerHTML = currentRows.map(r => {
+    let flagsText = "";
+    try { const parsed = JSON.parse(r.scan_ref || "{}"); flagsText = (parsed.flags || []).slice(0, 4).join(", "); } catch (_) {}
+    const mcq = (() => { try { return JSON.parse(r.raw_mcq_json || "[]").join(","); } catch (_) { return ""; } })();
+    const tf = (() => { try { return JSON.parse(r.raw_tf_json || "[]").join(" | "); } catch (_) { return ""; } })();
+    const sa = (() => { try { return JSON.parse(r.raw_sa_json || "[]").join(" | "); } catch (_) { return ""; } })();
+    return `<tr>
+      <td>${r.submission_id}</td>
+      <td><strong>${r.ma_hoa}</strong></td>
+      <td>${r.ho_ten}</td>
+      <td>${r.sbd}</td>
+      <td>${r.ma_de}</td>
+      <td>${mcq}</td>
+      <td>${tf}</td>
+      <td>${sa}</td>
+      <td><span class="pill ${r.status}">${r.status}</span></td>
+      <td><strong>${r.total_tn}</strong></td>
+      <td class="muted">${flagsText}</td>
+    </tr>`;
+  }).join("");
+}
+
+document.getElementById("btnEncode").addEventListener("click", async () => {
+  if (session.role !== "SUPER_ADMIN") return;
+  const khoi = document.getElementById("khoiSel").value;
+  const lop = document.getElementById("lopSel").value;
+  const k = `${khoi}_${lop}`;
+  const lines = document.getElementById("rawStu").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const list = lines.map(line => {
+    const [ho_ten = "", sbd = ""] = line.split(",").map(s => s.trim());
+    return { khoi, lop, ma_hoa: genCode(k), ho_ten, sbd };
+  }).filter(x => x.ho_ten);
+
+  if (!list.length) return;
+  if (session.mode === "GAS") {
+    const out = await callGas("importStudents", { khoi, lop, students: list });
+    if (!out.ok) { alert("Lỗi GAS: " + out.error); return; }
+  } else {
+    const db = readLocalDb();
+    if (!db[k]) db[k] = { students: [], queue: [] };
+    list.forEach(x => db[k].students.push({ code: x.ma_hoa, name: x.ho_ten, sbd: x.sbd, bucket: k }));
+    saveLocalDb(db);
+  }
+  document.getElementById("rawStu").value = "";
+  await refreshData();
+});
+
+async function runGrade(regrade) {
+  if (session.role === "GRADER") { alert("GRADER không có quyền ra lệnh chấm."); return; }
+  const khoi = document.getElementById("khoiSel").value;
+  const lop = document.getElementById("lopSel").value;
+  const examId = document.getElementById("examId").value.trim();
+
+  if (session.mode === "GAS") {
+    const out = await callGas("batchGrade", { khoi, lop, examId, regrade });
+    alert(out.ok ? `Đã chấm ${out.gradedCount} bài.` : ("Lỗi: " + out.error));
+  } else {
+    const db = readLocalDb();
+    const k = `${khoi}_${lop}`;
+    const b = db[k] || { students: [], queue: [] };
+    const keys = JSON.parse(localStorage.getItem(KEYS_KEY) || "{}");
+    b.queue.forEach(item => {
+      if (item.status === "AUDITED") return;
+      if (!regrade && item.status === "GRADED") return;
+      const key = keys[String(item.maDe)];
+      if (!key) return;
+      let mHit = 0; (key.mcq || []).forEach((a, i) => { if ((item.rawMcq[i] || "").toUpperCase() === a.toUpperCase()) mHit++; });
+      let tHit = 0, tTot = 0; (key.tf || []).forEach((a, i) => { const g = (item.rawTf[i] || "").toUpperCase(); for (let j = 0; j < a.length; j++) { tTot++; if (g[j] === a[j]) tHit++; } });
+      let sHit = 0; (key.sa || []).forEach((a, i) => { if ((item.rawSa[i] || "").trim().toLowerCase() === String(a).trim().toLowerCase()) sHit++; });
+      const total = ((key.mcq?.length ? mHit / key.mcq.length * 3 : 0) + (tTot ? tHit / tTot * 4 : 0) + (key.sa?.length ? sHit / key.sa.length * 3 : 0)).toFixed(2);
+      item.total = total; item.status = "GRADED";
+    });
+    saveLocalDb(db);
+  }
+  await refreshData();
+}
+
+document.getElementById("btnGradeQueue").addEventListener("click", () => runGrade(false));
+document.getElementById("btnRegradeAll").addEventListener("click", () => runGrade(true));
+
+document.getElementById("btnLockAudit").addEventListener("click", async () => {
+  if (session.role !== "SUPER_ADMIN") { alert("Chỉ SUPER_ADMIN mới được khóa sổ."); return; }
+  const khoi = document.getElementById("khoiSel").value;
+  const lop = document.getElementById("lopSel").value;
+  const examId = document.getElementById("examId").value.trim();
+  if (session.mode === "GAS") {
+    const out = await callGas("lockAudit", { khoi, lop, examId });
+    alert(out.ok ? `Đã khóa AUDITED ${out.locked} bài.` : ("Lỗi: " + out.error));
+  } else {
+    const db = readLocalDb();
+    const b = db[`${khoi}_${lop}`];
+    if (b) b.queue.forEach(item => { if (item.status === "GRADED") item.status = "AUDITED"; });
+    saveLocalDb(db);
+  }
+  await refreshData();
+});
+
+function downloadCSV(name, headers, rows) {
+  const csv = [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = name;
+  a.click();
+}
+
+document.getElementById("btnExportMap").addEventListener("click", () => {
+  downloadCSV(`ma_hoa_${bucketKey()}.csv`, ["MaHoa", "HoTen", "SBD", "Lop"], currentStudents.map(s => [s.code, s.name, s.sbd, bucketKey()]));
+});
+document.getElementById("btnExportScores").addEventListener("click", () => {
+  downloadCSV(`diem_${bucketKey()}.csv`, ["MaHoa", "HoTen", "SBD", "MaDe", "TrangThai", "DiemTN"],
+    currentRows.map(r => [r.ma_hoa, r.ho_ten, r.sbd, r.ma_de, r.status, r.total_tn]));
+});
+document.getElementById("btnExportAudit").addEventListener("click", () => {
+  downloadCSV(`tham_tra_${bucketKey()}.csv`, ["ID", "MaHoa", "MaDe", "MCQ_Tho", "DS_Tho", "TLN_Tho", "TrangThai", "DiemTN", "CoOMR"],
+    currentRows.map(r => [r.submission_id, r.ma_hoa, r.ma_de, r.raw_mcq_json, r.raw_tf_json, r.raw_sa_json, r.status, r.total_tn, r.scan_ref]));
+});
+
+["khoiSel", "lopSel"].forEach(id => document.getElementById(id).addEventListener("change", refreshData));
+loadSavedCfg();
+</script>
+</body>
+</html>
