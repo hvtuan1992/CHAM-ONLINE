@@ -3,31 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề, Quét OMR & Quản Trị Tập Trung (All-in-One)</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét OMR & Quản Trị Tập Trung v3.0</title>
+  <!-- PDF.js (đọc PDF), Mammoth.js (đọc .docx), SheetJS (đọc/xuất .xlsx), OpenCV.js (nắn phối cảnh phiếu) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --pri: #1d4ed8;
-      --pri-hover: #1e40af;
-      --bd: #cbd5e1;
-      --txt: #0f172a;
-      --muted: #475569;
-      --ok: #15803d;
-      --warn: #b45309;
-      --danger: #b91c1c;
+      --bg: #f1f5f9; --card: #ffffff; --pri: #1d4ed8; --bd: #cbd5e1;
+      --txt: #0f172a; --muted: #475569; --ok: #15803d; --warn: #b45309; --danger: #b91c1c;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--txt); padding: 14px; }
-    .wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 14px; }
-    .card { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+    body { margin: 0; background: var(--bg); color: var(--txt); padding: 12px; }
+    .wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .between { justify-content: space-between; }
-    input, select, textarea, button {
-      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bd); font-size: 13.5px;
-    }
+    input, select, textarea, button { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bd); font-size: 13.5px; }
     input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--pri); }
     button { background: var(--pri); color: #fff; border: none; cursor: pointer; font-weight: 600; transition: opacity .15s; }
     button:hover { opacity: 0.92; }
@@ -37,6 +30,7 @@
     button.danger { background: var(--danger); }
     button.sec { background: #334155; }
     button.ghost { background: #e2e8f0; color: var(--txt); }
+    button.sm { padding: 5px 8px; font-size: 12px; }
     .hidden { display: none !important; }
     .badge { padding: 3px 9px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-size: 12px; font-weight: 700; }
     .badge.ok { background: #dcfce7; color: #166534; }
@@ -55,28 +49,44 @@
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
     video, canvas { max-width: 100%; border-radius: 8px; border: 1px solid var(--bd); background: #000; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
-    th, td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; }
-    th { background: #f8fafc; position: sticky; top: 0; }
-    .table-wrap { overflow-x: auto; max-height: 460px; border: 1px solid var(--bd); border-radius: 8px; }
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex;
-      align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    .cam-stage { position: relative; display: inline-block; width: 100%; }
+    .cam-guide {
+      position: absolute; inset: 6% 6%; border: 2px dashed rgba(34,197,94,0.85);
+      border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,0.18) inset;
     }
-    .modal { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 560px; display: grid; gap: 10px; }
+    .cam-corner { position: absolute; width: 18px; height: 18px; border: 4px solid #22c55e; }
+    .tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+    .tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+    .bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+    .br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+    th, td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; }
+    th { background: #f8fafc; position: sticky; top: 0; z-index: 1; }
+    .table-wrap { overflow-x: auto; max-height: 450px; border: 1px solid var(--bd); border-radius: 8px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.58); display: flex;
+      align-items: center; justify-content: center; padding: 14px; z-index: 1000;
+    }
+    .modal {
+      background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 780px;
+      max-height: 90vh; overflow-y: auto; display: grid; gap: 10px;
+    }
+    .q-hit { background: #dcfce7; color: #166534; font-weight: 700; }
+    .q-miss { background: #fee2e2; color: #991b1b; font-weight: 700; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; }
   </style>
 </head>
 <body>
 <div class="wrap">
 
   <!-- ====================================================================== -->
-  <!-- MÀN HÌNH 1: ĐĂNG NHẬP & KẾT NỐI GOOGLE SHEET                           -->
+  <!-- MÀN HÌNH 1: ĐĂNG NHẬP (GẮN SẴN URL /EXEC MẶC ĐỊNH)                     -->
   <!-- ====================================================================== -->
-  <div class="card" id="loginScreen" style="max-width:720px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề, Quét OMR & Quản Trị Tập Trung</h1>
+  <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét OMR & Quản Trị Tập Trung v3.0</h1>
     <p class="muted" style="margin:0 0 14px;">
-      Tất cả thao tác (Trộn 4–6 mã đề • Quét Camera/PDF • Mã hoá HS • Ra lệnh chấm • Thẩm tra • Phân quyền)
-      chạy tại <strong>1 trang web duy nhất</strong>, đồng bộ 2 chiều theo nguồn chuẩn Google Sheet (GMT+7).
+      Nhập đề <strong>.docx</strong> trộn 4–6 mã đề • Mã hoá học sinh đồng bộ 2 chiều Google Sheet ↔ Web •
+      Quét Camera Full HD & PDF hàng loạt • Tự chấm chi tiết từng câu & Tổng kết Khối/Lớp.
     </p>
 
     <div style="display:grid; gap:10px;">
@@ -93,18 +103,16 @@
 
       <div class="row" style="margin-top:4px;">
         <button id="btnLogin" style="flex:1;">Đăng nhập hệ thống</button>
-        <button id="btnInitSheets" class="warn">Khởi tạo Sheet lần đầu (Admin)</button>
+        <button id="btnInitSheets" class="warn">Khởi tạo Sheet lần đầu</button>
         <button id="btnPing" class="ghost">Kiểm tra kết nối</button>
       </div>
-
       <div id="loginMsg" class="muted"></div>
 
-      <div style="border-top:1px solid #e2e8f0; padding-top:8px; margin-top:2px;">
+      <div style="border-top:1px solid #e2e8f0; padding-top:8px;">
         <a href="#" id="toggleGasBox" class="muted" style="text-decoration:none; font-weight:600;">⚙️ Cấu hình máy chủ (đã gắn sẵn URL mặc định)</a>
         <div id="advancedGasBox" class="hidden" style="margin-top:8px;">
           <label class="muted"><strong>URL Web App Google Apps Script (.../exec)</strong></label>
-          <input id="gasUrl" type="text" value="https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec" style="width:100%; margin-top:4px;"
-            placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+          <input id="gasUrl" type="text" value="https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec" style="width:100%; margin-top:4px;" />
         </div>
       </div>
     </div>
@@ -115,27 +123,26 @@
   <!-- ====================================================================== -->
   <div id="appScreen" class="hidden" style="display:grid; gap:14px;">
 
-    <!-- THANH ĐIỀU KHIỂN & ĐỒNG BỘ TOÀN HỆ THỐNG -->
+    <!-- HEADER & ĐỒNG BỘ -->
     <div class="card">
       <div class="row between">
         <div class="row">
           <strong style="font-size:15px;">👤 <span id="lblFullName"></span></strong>
           <span class="badge" id="lblRole"></span>
           <span class="badge ok" id="lblSyncStatus">Đã đồng bộ</span>
+          <span class="badge" id="lblCvStatus">OpenCV: đang tải...</span>
         </div>
         <div class="row">
-          <label class="muted">
-            <input type="checkbox" id="chkAutoSync" checked /> Tự đồng bộ (30s)
-          </label>
+          <label class="muted"><input type="checkbox" id="chkAutoSync" checked /> Tự đồng bộ (30s)</label>
           <button id="btnSyncNow" class="ok">🔄 Đồng bộ Google Sheet</button>
           <button id="btnLogout" class="ghost">Đăng xuất</button>
         </div>
       </div>
 
-      <!-- BỘ LỌC NGỮ CẢNH CHUNG (KỲ THI / KHỐI / LỚP) -->
+      <!-- NGỮ CẢNH KỲ THI / KHỐI / LỚP -->
       <div class="row" style="margin-top:12px; padding-top:10px; border-top:1px solid #e2e8f0;">
         <label><strong>Kỳ thi:</strong>
-          <select id="globalExamSel" style="min-width:170px;"></select>
+          <select id="globalExamSel" style="min-width:190px;"></select>
         </label>
         <label><strong>Khối:</strong>
           <select id="globalKhoi">
@@ -146,89 +153,125 @@
           </select>
         </label>
         <label><strong>Lớp:</strong>
-          <input id="globalLop" type="text" value="9A" style="width:90px;" placeholder="9A" />
+          <input id="globalLop" type="text" list="classListDatalist" value="9A" style="width:90px;" placeholder="9A" />
+          <datalist id="classListDatalist"></datalist>
         </label>
-        <span class="muted" id="globalSummary">Đang tải dữ liệu từ Google Sheet...</span>
+        <span class="muted" id="globalSummary">Đang tải dữ liệu...</span>
       </div>
 
-      <!-- THANH TAB CHỨC NĂNG THEO PHÂN QUYỀN -->
+      <!-- THANH TAB -->
       <div class="tabs" style="margin-top:12px;">
-        <button class="tab-btn active" data-tab="tabScan">📷 1. Quét Phiếu (PDF / Camera)</button>
-        <button class="tab-btn" data-tab="tabGrade">✅ 2. Hàng Chờ, Lệnh Chấm & Thẩm Tra</button>
-        <button class="tab-btn admin-only" data-tab="tabShuffle">🔀 3. Trộn 4–6 Mã Đề</button>
-        <button class="tab-btn admin-only" data-tab="tabStudents">🪪 4. Mã Hoá Học Sinh</button>
+        <button class="tab-btn active" data-tab="tabScan">📷 1. Quét Phiếu (Camera / PDF)</button>
+        <button class="tab-btn" data-tab="tabGrade">✅ 2. Chấm Điểm, Tổng Kết & Tra Cứu</button>
+        <button class="tab-btn admin-only" data-tab="tabShuffle">📄 3. Nhập Đề .DOCX & Trộn 4–6 Mã</button>
+        <button class="tab-btn admin-only" data-tab="tabStudents">🪪 4. Mã Hoá HS (2 Chiều Sheet ↔ Web)</button>
         <button class="tab-btn super-only" data-tab="tabUsers">🔐 5. Phân Quyền Tài Khoản</button>
       </div>
     </div>
 
     <!-- ==================================================================== -->
-    <!-- TAB 1: QUÉT PHIẾU (PDF / CAMERA / OMR MẪU 3 PHẦN)                    -->
+    <!-- TAB 1: QUÉT PHIẾU (CAMERA FULL HD + FLASH + OPENCV + PDF HÀNG LOẠT)  -->
     <!-- ==================================================================== -->
     <div class="card tab-panel" id="tabScan">
-      <h2 style="margin:0 0 8px;">1. Quét Phiếu Trả Lời (PDF / Camera) → Đưa vào hàng chờ QUEUED</h2>
+      <h2 style="margin:0 0 8px;">1. Quét Phiếu Trả Lời (Smartphone Camera Full HD / PDF Hàng Loạt)</h2>
       <div class="row" style="margin-bottom:10px;">
-        <input id="scanMaHoa" type="text" list="studentCodeList" placeholder="Mã hoá HS (vd: K9_9A-ABC12)" style="width:210px;" />
+        <input id="scanMaHoa" type="text" list="studentCodeList" placeholder="Mã hoá HS hoặc SBD" style="width:210px;" />
         <datalist id="studentCodeList"></datalist>
         <select id="scanMaDe" style="width:120px;"></select>
         <input id="scanMcq" type="text" placeholder="MCQ: B,B,C,A" style="width:160px;" />
-        <input id="scanTf" type="text" placeholder="Đ-S: ĐĐSS,ĐSĐS" style="width:170px;" />
-        <input id="scanSa" type="text" placeholder="TLN: 1100,10" style="width:150px;" />
-        <button id="btnPushManual" class="ok">Gửi vào hàng chờ (QUEUED)</button>
+        <input id="scanTf" type="text" placeholder="Đ-S: ĐĐSS,ĐSĐS" style="width:165px;" />
+        <input id="scanSa" type="text" placeholder="TLN: 1100,10" style="width:145px;" />
+        <button id="btnPushManual" class="ok">Gửi QUEUED</button>
       </div>
 
       <div class="row" style="margin-bottom:10px;">
-        <span class="muted">Tinh chỉnh khung OMR (nếu máy in lệch):</span>
-        <label class="muted">dx <input id="offDx" type="number" step="0.005" value="0" style="width:72px;" /></label>
-        <label class="muted">dy <input id="offDy" type="number" step="0.005" value="0" style="width:72px;" /></label>
-        <button id="btnReadCanvas" class="ghost">Đọc lại OMR từ ảnh hiện tại</button>
+        <label class="muted"><input type="checkbox" id="chkUseWarp" checked /> Tự nắn 4 góc đen (OpenCV)</label>
+        <label class="muted">dx <input id="offDx" type="number" step="0.005" value="0" style="width:68px;" /></label>
+        <label class="muted">dy <input id="offDy" type="number" step="0.005" value="0" style="width:68px;" /></label>
+        <label class="muted">Ngưỡng chì <input id="pencilThresh" type="number" step="0.02" value="0.40" style="width:68px;" /></label>
+        <button id="btnReadCanvas" class="ghost sm">Đọc lại OMR trên ảnh hiện tại</button>
         <span id="omrFlagsMsg" class="muted"></span>
       </div>
 
       <div class="grid-2">
+        <!-- PDF ĐƠN & HÀNG LOẠT -->
         <div class="card" style="padding:12px;">
-          <h3 style="margin:0 0 8px;">Quét từ file .PDF tải lên</h3>
+          <h3 style="margin:0 0 8px;">Quét từ file .PDF (Đơn trang & Hàng loạt toàn bộ PDF)</h3>
           <div class="row" style="margin-bottom:8px;">
             <input type="file" id="pdfFile" accept="application/pdf" />
-            <label class="muted">Trang: <input id="pdfPageNum" type="number" min="1" value="1" style="width:65px;" /></label>
-            <button id="btnLoadPdf">Xem & Đọc OMR</button>
-            <button id="btnPushPdf" class="ok">Đẩy QUEUED</button>
           </div>
-          <p class="muted" id="pdfMsg">Chưa chọn file PDF.</p>
+          <div class="row" style="margin-bottom:8px;">
+            <label class="muted">Trang: <input id="pdfPageNum" type="number" min="1" value="1" style="width:64px;" /></label>
+            <button id="btnLoadPdf">Xem & Đọc 1 trang</button>
+            <button id="btnPushPdf" class="ok">Đẩy 1 trang</button>
+            <button id="btnBatchPdf" class="warn">⚡ Quét hàng loạt TẤT CẢ trang PDF</button>
+          </div>
+          <p class="muted" id="pdfMsg">Chưa chọn file PDF. Quét hàng loạt sẽ tự đọc SBD + Mã đề từng trang và gửi lên Sheet.</p>
           <canvas id="pdfCanvas"></canvas>
         </div>
 
+        <!-- CAMERA SMARTPHONE -->
         <div class="card" style="padding:12px;">
-          <h3 style="margin:0 0 8px;">Quét bằng Camera điện thoại</h3>
+          <h3 style="margin:0 0 8px;">Quét bằng Camera Smartphone (Căn khung 4 góc + Flash)</h3>
           <div class="row" style="margin-bottom:8px;">
-            <button id="btnCamOn">Bật Camera</button>
+            <button id="btnCamOn">Bật Camera HD</button>
+            <button id="btnCamFlash" class="warn hidden">🔦 Bật/Tắt Flash</button>
             <button id="btnCamOff" class="ghost">Tắt</button>
-            <button id="btnCamSnap" class="sec">Chụp & Đọc OMR</button>
+            <button id="btnCamSnap" class="sec">📸 Chụp & Đọc OMR</button>
             <button id="btnPushCam" class="ok">Đẩy QUEUED</button>
           </div>
-          <p class="muted" id="camMsg">Camera chưa bật (yêu cầu mở qua HTTPS).</p>
-          <video id="camVideo" autoplay playsinline></video>
-          <canvas id="camCanvas" style="margin-top:6px;"></canvas>
+          <p class="muted" id="camMsg">Đặt phiếu sao cho 4 ô vuông đen ở 4 góc nằm gọn trong khung xanh.</p>
+          <div class="cam-stage">
+            <video id="camVideo" autoplay playsinline></video>
+            <div class="cam-guide">
+              <div class="cam-corner tl"></div><div class="cam-corner tr"></div>
+              <div class="cam-corner bl"></div><div class="cam-corner br"></div>
+            </div>
+          </div>
+          <canvas id="camCanvas" style="margin-top:8px;"></canvas>
         </div>
       </div>
     </div>
 
     <!-- ==================================================================== -->
-    <!-- TAB 2: HÀNG CHỜ, LỆNH CHẤM ADMIN & THẨM TRA                          -->
+    <!-- TAB 2: CHẤM ĐIỂM, TỔNG KẾT LỚP/KHỐI & TRA CỨU TÊN/SBD                -->
     <!-- ==================================================================== -->
     <div class="card tab-panel hidden" id="tabGrade">
       <div class="row between" style="margin-bottom:10px;">
-        <h2 style="margin:0;">2. Hàng Chờ Quét, Lệnh Chấm Admin & Thẩm Tra Đáp Án</h2>
+        <h2 style="margin:0;">2. Tự Chấm Điểm, Tổng Kết Lớp/Khối & Tra Cứu Kiểm Tra Lại</h2>
         <div class="row">
           <button id="btnBatchGrade" class="ok admin-only">▶ Lệnh Admin: Chấm hàng chờ</button>
           <button id="btnRegrade" class="warn admin-only">↻ Chấm lại</button>
           <button id="btnLockAudit" class="danger super-only">🔒 Khóa sổ AUDITED</button>
-          <button id="btnExportScores" class="sec">⬇ Xuất điểm (CSV)</button>
-          <button id="btnExportAudit" class="sec">⬇ Xuất thẩm tra thô (CSV)</button>
         </div>
       </div>
 
+      <!-- CÔNG CỤ TỔNG KẾT & TRA CỨU NHANH -->
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="stat-box">
+          <strong>📊 Xuất Tổng Kết Theo Lớp & Toàn Khối (Excel .xlsx / CSV)</strong>
+          <div class="row" style="margin-top:8px;">
+            <button id="btnExportClassXlsx" class="ok sm">⬇ Excel (.xlsx) Lớp hiện tại</button>
+            <button id="btnLoadKhoiSummary" class="sec sm">🏫 Tổng kết toàn Khối</button>
+            <button id="btnExportKhoiXlsx" class="sec sm">⬇ Excel (.xlsx) Toàn Khối</button>
+            <button id="btnExportScoresCsv" class="ghost sm">CSV Lớp</button>
+          </div>
+          <div id="khoiSummaryBox" class="muted" style="margin-top:8px;">Bấm "Tổng kết toàn Khối" để gom thống kê tất cả các lớp trong khối đang chọn.</div>
+        </div>
+
+        <div class="stat-box">
+          <strong>🔎 Tra Cứu Kiểm Tra Lại (Gõ Tên HS hoặc SBD xuyên suốt Khối)</strong>
+          <div class="row" style="margin-top:8px;">
+            <input id="lookupKeyword" type="text" placeholder="Nhập Họ tên, SBD hoặc Mã hoá..." style="flex:1; min-width:170px;" />
+            <button id="btnLookupGlobal" class="sm">Tìm & Đối chiếu</button>
+          </div>
+          <div id="lookupResultsBox" class="muted" style="margin-top:8px;">Hỗ trợ mở phiếu đối chiếu chi tiết từng câu đúng/sai của học sinh.</div>
+        </div>
+      </div>
+
+      <!-- BỘ LỌC BẢNG LỚP HIỆN TẠI -->
       <div class="row" style="margin-bottom:8px;">
-        <input id="fltKeyword" type="text" placeholder="Tìm Mã hoá / Họ tên / SBD..." style="width:220px;" />
+        <input id="fltKeyword" type="text" placeholder="Lọc nhanh trong lớp..." style="width:200px;" />
         <select id="fltStatus">
           <option value="">-- Tất cả trạng thái --</option>
           <option value="QUEUED">QUEUED (Chờ chấm)</option>
@@ -243,9 +286,9 @@
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Mã hoá</th><th>Họ tên (Giải mã)</th><th>SBD</th><th>Mã đề</th>
-              <th>MCQ thô</th><th>Đ-S thô</th><th>TLN thô</th><th>Trạng thái</th>
-              <th>Điểm TN</th><th>Cờ OMR</th><th class="admin-only">Thao tác</th>
+              <th>Mã hoá</th><th>Họ tên</th><th>SBD</th><th>Mã đề</th>
+              <th>MCQ</th><th>Đ-S</th><th>TLN</th><th>Tổng điểm</th>
+              <th>Trạng thái</th><th>Cờ OMR</th><th>Kiểm tra / Sửa</th>
             </tr>
           </thead>
           <tbody id="resultsBody"></tbody>
@@ -254,74 +297,116 @@
     </div>
 
     <!-- ==================================================================== -->
-    <!-- TAB 3: TRỘN 4–6 MÃ ĐỀ (CHỈ ADMIN)                                    -->
+    <!-- TAB 3: NHẬP ĐỀ .DOCX, TRỘN 4–6 MÃ ĐỀ & CẤU HÌNH THANG ĐIỂM           -->
     <!-- ==================================================================== -->
     <div class="card tab-panel hidden" id="tabShuffle">
-      <h2 style="margin:0 0 6px;">3. Trộn Đề Gốc Thành 4–6 Mã Đề & Đồng Bộ Tab EXAMS</h2>
+      <h2 style="margin:0 0 6px;">3. Nhập File Đề .DOCX, Trộn 4–6 Mã Đề & Lưu Đáp Án Chuẩn</h2>
       <p class="muted" style="margin:0 0 10px;">
-        Quy tắc bắt buộc: <strong>MCQ</strong> trộn thứ tự câu + phương án A/B/C/D |
-        <strong>Đúng–Sai</strong> chỉ trộn câu (giữ nguyên a, b, c, d) |
-        <strong>Trả lời ngắn</strong> trộn câu |
-        <strong>Tự luận</strong> giữ nguyên thứ tự gốc.
+        Quy tắc trộn: <strong>MCQ</strong> trộn thứ tự câu + đáp án A/B/C/D |
+        <strong>Trả lời ngắn</strong> trộn thứ tự câu |
+        <strong>Đúng–Sai</strong> chỉ trộn thứ tự câu (<strong>giữ nguyên a, b, c, d</strong>) |
+        <strong>Tự luận</strong> giữ nguyên.
       </p>
-      <div class="row" style="margin-bottom:8px;">
-        <input id="shExamId" type="text" value="KHTN_HK1" placeholder="Mã kỳ thi" style="width:140px;" />
-        <input id="shExamTitle" type="text" value="Kiểm tra KHTN - Năng lượng & Biến đổi" placeholder="Tên đề" style="width:280px;" />
-        <select id="shCodeCount">
-          <option value="4">4 mã đề (101–104)</option>
-          <option value="5">5 mã đề (101–105)</option>
-          <option value="6" selected>6 mã đề (101–106)</option>
-        </select>
-        <button id="btnShuffle">Trộn mã đề</button>
-        <button id="btnSaveExam" class="ok">💾 Lưu ma trận lên Google Sheet</button>
-        <button id="btnExportKeys" class="sec">⬇ Tải bảng đáp án (CSV)</button>
+
+      <!-- KHU VỰC TẢI FILE .DOCX -->
+      <div class="stat-box" style="margin-bottom:10px;">
+        <div class="row">
+          <label><strong>Chọn file đề gốc (.docx):</strong>
+            <input type="file" id="docxInput" accept=".docx" />
+          </label>
+          <button id="btnParseDocx">📥 Đọc & Phân tích file .docx</button>
+          <button id="btnDownloadDocxTemplate" class="ghost">⬇ Tải file đề mẫu (.doc)</button>
+        </div>
+        <div id="docxStatus" class="muted" style="margin-top:6px;">
+          Mẹo đánh dấu đáp án trong Word: thêm dấu <code>*</code> trước đáp án đúng (vd <code>*B. Ampe kế</code>) hoặc <strong>in đậm/gạch chân</strong> chữ cái đáp án, hoặc ghi dòng <code>Đáp án: B</code> / <code>Đáp án: Đ-S-Đ-S</code> / <code>Đáp án: 1100</code>.
+        </div>
       </div>
-      <textarea id="examJson" rows="11"></textarea>
+
+      <!-- THÔNG SỐ MÃ ĐỀ & THANG ĐIỂM -->
+      <div class="row" style="margin-bottom:8px;">
+        <input id="shExamId" type="text" value="KHTN_HK1" placeholder="Mã kỳ thi" style="width:130px;" />
+        <input id="shExamTitle" type="text" value="Kiểm tra KHTN - Năng lượng & Biến đổi" placeholder="Tên đề" style="width:240px;" />
+        <select id="shCodeCount">
+          <option value="4">4 mã đề</option>
+          <option value="5">5 mã đề</option>
+          <option value="6" selected>6 mã đề</option>
+        </select>
+        <input id="shCustomCodes" type="text" value="101,102,103,104,105,106" placeholder="Đánh số mã đề (vd: 101,102,103,104)" style="width:220px;" />
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <span class="muted"><strong>Thang điểm:</strong></span>
+        <label class="muted">MCQ (đ/câu) <input id="scMcq" type="number" step="0.05" value="0.25" style="width:70px;" /></label>
+        <label class="muted">Đ-S (đ/câu) <input id="scTf" type="number" step="0.1" value="1.0" style="width:70px;" /></label>
+        <select id="scTfMode">
+          <option value="BO_GD">Đ-S chuẩn Bộ GD (0.1 / 0.25 / 0.5 / 1.0)</option>
+          <option value="LINEAR">Đ-S chia đều từng ý (0.25đ/ý)</option>
+        </select>
+        <label class="muted">TL ngắn (đ/câu) <input id="scSa" type="number" step="0.05" value="0.5" style="width:70px;" /></label>
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <button id="btnShuffle">🔀 Trộn mã đề ngay</button>
+        <button id="btnSaveExam" class="ok">💾 Lưu ma trận & thang điểm lên Google Sheet</button>
+        <button id="btnExportWordVariants" class="sec">📝 Xuất toàn bộ mã đề ra Word (.doc)</button>
+        <button id="btnExportKeys" class="ghost">⬇ Tải bảng đáp án (CSV)</button>
+      </div>
+
+      <textarea id="examJson" rows="10"></textarea>
       <div id="variantsBox" class="grid-3" style="margin-top:12px;"></div>
     </div>
 
     <!-- ==================================================================== -->
-    <!-- TAB 4: MÃ HOÁ HỌC SINH THEO KHỐI/LỚP                                 -->
+    <!-- TAB 4: MÃ HOÁ HỌC SINH ĐỒNG BỘ 2 CHIỀU GOOGLE SHEET <-> WEB          -->
     <!-- ==================================================================== -->
     <div class="card tab-panel hidden" id="tabStudents">
-      <h2 style="margin:0 0 6px;">4. Hệ Thống Mã Hoá Danh Sách Học Sinh (<span id="lblStuBucket"></span>)</h2>
-      <div id="stuImportBox" class="super-only" style="margin-bottom:12px;">
-        <p class="muted" style="margin:0 0 6px;">
-          Dán mỗi dòng theo định dạng: <code>Họ tên, SBD, Ghi chú(tùy chọn)</code>. Hệ thống tự tạo mã ẩn danh duy nhất cho lớp hiện tại và lưu thẳng lên tab <code>STUDENTS</code>.
-        </p>
-        <textarea id="rawStuInput" rows="4" placeholder="Nguyễn Văn An, 01&#10;Trần Thị Bình, 02&#10;Lê Minh Cường, 03"></textarea>
-        <div class="row" style="margin-top:8px;">
-          <button id="btnImportStu" class="ok">Sinh mã hoá & Lưu Google Sheet</button>
-          <button id="btnExportStuMap" class="sec">⬇ Xuất bảng mã hoá lớp (CSV)</button>
+      <div class="row between" style="margin-bottom:8px;">
+        <h2 style="margin:0;">4. Mã Hoá Học Sinh Đồng Bộ 2 Chiều (<span id="lblStuBucket"></span>)</h2>
+        <div class="row">
+          <button id="btnSyncSheetEncode" class="warn">🔄 Quét Google Sheet & Tự sinh mã còn thiếu</button>
+          <button id="btnExportStuMap" class="sec">⬇ Xuất bảng mã hoá lớp (Excel .xlsx)</button>
         </div>
       </div>
+
+      <div class="stat-box" style="margin-bottom:10px;">
+        <p class="muted" style="margin:0 0 6px;">
+          <strong>Chiều 1 (Google Sheet → Web):</strong> Bạn có thể dán danh sách học sinh trực tiếp vào tab <code>STUDENTS</code> trên Google Sheet (để trống cột <code>ma_hoa</code>), sau đó bấm <strong>"Quét Google Sheet & Tự sinh mã còn thiếu"</strong>.<br />
+          <strong>Chiều 2 (Web → Google Sheet):</strong> Dán danh sách bên dưới (<code>Họ tên, SBD, Ghi chú</code>) hoặc chọn file Excel/CSV để nạp và mã hoá đồng nhất.
+        </p>
+        <div class="row" style="margin-bottom:6px;">
+          <input type="file" id="stuExcelFile" accept=".xlsx,.xls,.csv" />
+          <button id="btnLoadStuExcel" class="ghost sm">Nạp từ file Excel/CSV</button>
+        </div>
+        <textarea id="rawStuInput" rows="4" placeholder="Nguyễn Văn An, 01&#10;Trần Thị Bình, 02&#10;Lê Minh Cường, 03"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button id="btnImportStu" class="ok">Sinh mã hoá đồng nhất & Đồng bộ lên Sheet</button>
+        </div>
+      </div>
+
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Mã hoá (Ẩn danh)</th><th>Họ tên</th><th>SBD</th><th>Khối</th><th>Lớp</th><th>Ghi chú</th></tr></thead>
+          <thead><tr><th>Mã hoá (Đồng nhất)</th><th>Họ tên</th><th>SBD</th><th>Khối</th><th>Lớp</th><th>Ghi chú</th></tr></thead>
           <tbody id="studentsBody"></tbody>
         </table>
       </div>
     </div>
 
     <!-- ==================================================================== -->
-    <!-- TAB 5: QUẢN LÝ PHÂN QUYỀN TÀI KHOẢN (CHỈ SUPER_ADMIN)                -->
+    <!-- TAB 5: PHÂN QUYỀN TÀI KHOẢN (CHỈ SUPER_ADMIN)                        -->
     <!-- ==================================================================== -->
     <div class="card tab-panel hidden" id="tabUsers">
       <h2 style="margin:0 0 8px;">5. Quản Lý Tài Khoản & Phân Quyền (Tab USERS)</h2>
       <div class="row" style="margin-bottom:10px;">
-        <input id="uName" type="text" placeholder="Tên đăng nhập (vd: gv_9a)" style="width:150px;" />
-        <input id="uPass" type="password" placeholder="Mật khẩu mới (để trống nếu giữ cũ)" style="width:220px;" />
+        <input id="uName" type="text" placeholder="Tên đăng nhập" style="width:140px;" />
+        <input id="uPass" type="password" placeholder="Mật khẩu mới" style="width:160px;" />
         <input id="uFull" type="text" placeholder="Họ tên hiển thị" style="width:170px;" />
         <select id="uRole">
           <option value="GRADER">GRADER (Chỉ quét ẩn danh)</option>
-          <option value="SUB_ADMIN">SUB_ADMIN (Chấm & giải mã theo lớp)</option>
+          <option value="SUB_ADMIN">SUB_ADMIN (Chấm & quản lý theo lớp)</option>
           <option value="SUPER_ADMIN">SUPER_ADMIN (Toàn quyền)</option>
         </select>
         <input id="uClasses" type="text" placeholder="Lớp phụ trách (vd: K9_9A,K9_9B)" style="width:200px;" />
-        <select id="uActive">
-          <option value="true">Đang mở</option>
-          <option value="false">Khóa tài khoản</option>
-        </select>
+        <select id="uActive"><option value="true">Đang mở</option><option value="false">Khóa</option></select>
         <button id="btnSaveUser" class="ok">Lưu tài khoản</button>
       </div>
       <div class="table-wrap">
@@ -335,17 +420,29 @@
   </div>
 </div>
 
-<!-- MODAL SỬA ĐÁP ÁN THÔ TRƯỚC KHI CHẤM (THẨM TRA CỜ OMR) -->
-<div id="editModal" class="modal-bg hidden">
+<!-- MODAL 1: XEM CHI TIẾT TỪNG CÂU (ĐỐI CHIẾU KIỂM TRA LẠI) -->
+<div id="detailModal" class="modal-bg hidden">
   <div class="modal">
+    <div class="row between">
+      <h3 style="margin:0;">📋 Phiếu Đối Chiếu Điểm Chi Tiết Từng Câu</h3>
+      <button id="btnCloseDetail" class="ghost sm">Đóng</button>
+    </div>
+    <div id="detailHeader" class="stat-box"></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- MODAL 2: SỬA ĐÁP ÁN THÔ TRƯỚC KHI CHẤM -->
+<div id="editModal" class="modal-bg hidden">
+  <div class="modal" style="max-width:560px;">
     <h3 style="margin:0;">Hiệu Chỉnh Đáp Án Thô (Thẩm Tra OMR)</h3>
     <div class="muted" id="editMeta"></div>
-    <label>Mã đề: <input id="editMaDe" type="text" style="width:100px;" /></label>
+    <label>Mã đề: <input id="editMaDe" type="text" style="width:110px;" /></label>
     <label>MCQ (cách nhau dấu phẩy): <input id="editMcq" type="text" style="width:100%;" /></label>
     <label>Đúng-Sai (cách nhau dấu phẩy): <input id="editTf" type="text" style="width:100%;" /></label>
     <label>Trả lời ngắn (cách nhau dấu phẩy): <input id="editSa" type="text" style="width:100%;" /></label>
     <div class="row between">
-      <span class="muted">Sau khi lưu, bài sẽ chuyển về QUEUED để bấm Chấm lại cho khớp điểm.</span>
+      <span class="muted">Lưu xong bài sẽ chuyển về QUEUED để bấm Chấm lại.</span>
       <div class="row">
         <button id="btnCancelEdit" class="ghost">Hủy</button>
         <button id="btnConfirmEdit" class="ok">Lưu lên Sheet</button>
@@ -355,8 +452,9 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V2";
+const CFG_KEY = "OMR_UNIFIED_CFG_V3";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
+
 const SAMPLE_EXAM = {
   mcq: [
     { id: "M1", q: "Đơn vị của công suất là gì?", options: ["J", "W", "N", "Pa"], ans: 1 },
@@ -377,33 +475,44 @@ const SAMPLE_EXAM = {
   ]
 };
 
-// Trạng thái chuẩn duy nhất (Single Source of Truth đồng bộ từ Google Sheet)
 const STATE = {
-  gasUrl: "",
-  auth: null, // { username, passHash, rawPassword, role, fullName }
+  gasUrl: DEFAULT_GAS_URL,
+  auth: null,
   serverTime: "",
   exams: [],
   students: [],
   results: [],
   users: [],
+  khoiSummary: null,
   localVariants: {},
   lastOmr: null,
   lastCanvas: null,
   editingSubId: null,
   syncTimer: null,
-  camStream: null
+  camStream: null,
+  torchOn: false
 };
 
 document.getElementById("examJson").value = JSON.stringify(SAMPLE_EXAM, null, 2);
 
+// Theo dõi nạp OpenCV.js
+const cvCheck = setInterval(() => {
+  if (typeof cv !== "undefined" && cv.Mat) {
+    document.getElementById("lblCvStatus").textContent = "OpenCV: Sẵn sàng";
+    document.getElementById("lblCvStatus").className = "badge ok";
+    clearInterval(cvCheck);
+  }
+}, 800);
+
 // ============================================================================
-// 1. TIỆN ÍCH CHUNG & GỌI API GOOGLE APPS SCRIPT
+// 1. CẤU HÌNH, KẾT NỐI & ĐĂNG NHẬP
 // ============================================================================
 function loadSavedCfg() {
   try {
     const c = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-    document.getElementById("gasUrl").value = (c.gasUrl || DEFAULT_GAS_URL).trim();
-    STATE.gasUrl = document.getElementById("gasUrl").value;
+    const u = (c.gasUrl || DEFAULT_GAS_URL).trim();
+    document.getElementById("gasUrl").value = u;
+    STATE.gasUrl = u;
     if (c.username) document.getElementById("loginUser").value = c.username;
   } catch (_) {
     document.getElementById("gasUrl").value = DEFAULT_GAS_URL;
@@ -415,7 +524,6 @@ document.getElementById("toggleGasBox").addEventListener("click", (e) => {
   e.preventDefault();
   document.getElementById("advancedGasBox").classList.toggle("hidden");
 });
-
 document.getElementById("loginPass").addEventListener("keydown", (e) => {
   if (e.key === "Enter") document.getElementById("btnLogin").click();
 });
@@ -427,7 +535,7 @@ async function sha256Hex(text) {
 
 async function apiPost(action, payload = {}, overrideUrl = "") {
   const url = (overrideUrl || STATE.gasUrl || document.getElementById("gasUrl").value || DEFAULT_GAS_URL).trim();
-  if (!url) return { ok: false, error: "Chưa nhập URL Web App Apps Script (.../exec)." };
+  if (!url) return { ok: false, error: "Chưa có URL GAS." };
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -455,60 +563,39 @@ function setSyncBadge(text, ok = true) {
   el.className = "badge " + (ok ? "ok" : "warn");
 }
 
-// ============================================================================
-// 2. ĐĂNG NHẬP, KHỞI TẠO & PHÂN QUYỀN GIAO DIỆN
-// ============================================================================
 document.getElementById("btnPing").addEventListener("click", async () => {
   const msg = document.getElementById("loginMsg");
-  msg.className = "muted";
   msg.textContent = "Đang kiểm tra kết nối...";
   const out = await apiPost("ping", {}, document.getElementById("gasUrl").value.trim());
   msg.className = out.ok ? "status-ok" : "status-err";
-  msg.textContent = out.ok ? `Kết nối thành công! Giờ máy chủ Sheet: ${out.serverTime} (${out.tz})` : out.error;
+  msg.textContent = out.ok ? `Kết nối OK (v${out.version || "2"}) • Giờ máy chủ: ${out.serverTime} (${out.tz})` : out.error;
 });
 
 document.getElementById("btnInitSheets").addEventListener("click", async () => {
-  const url = document.getElementById("gasUrl").value.trim();
+  const url = document.getElementById("gasUrl").value.trim() || DEFAULT_GAS_URL;
   const pass = document.getElementById("loginPass").value || "123456";
   const msg = document.getElementById("loginMsg");
-  msg.className = "muted";
-  msg.textContent = "Đang khởi tạo 4 sheet nền trên Google Sheet...";
+  msg.textContent = "Đang khởi tạo sheet nền...";
   const out = await apiPost("initSheets", { seedAdminPassword: pass }, url);
   msg.className = out.ok ? "status-ok" : "status-err";
-  msg.textContent = out.ok ? `${out.message} (Tài khoản: admin | Mật khẩu: ${pass})` : out.error;
+  msg.textContent = out.ok ? out.message : out.error;
 });
 
 document.getElementById("btnLogin").addEventListener("click", async () => {
-  const gasUrl = (document.getElementById("gasUrl").value.trim() || DEFAULT_GAS_URL);
+  const gasUrl = document.getElementById("gasUrl").value.trim() || DEFAULT_GAS_URL;
   const username = document.getElementById("loginUser").value.trim();
   const rawPassword = document.getElementById("loginPass").value;
   const msg = document.getElementById("loginMsg");
+  if (!username || !rawPassword) { msg.className = "status-err"; msg.textContent = "Nhập tài khoản và mật khẩu."; return; }
 
-  if (!gasUrl || !username || !rawPassword) {
-    msg.className = "status-err";
-    msg.textContent = "Vui lòng nhập đầy đủ URL /exec, tài khoản và mật khẩu.";
-    return;
-  }
-
-  msg.className = "muted";
-  msg.textContent = "Đang xác thực với Google Sheet...";
+  msg.className = "muted"; msg.textContent = "Đang xác thực...";
   const passHash = await sha256Hex(rawPassword);
   const out = await apiPost("login", { username, passHash, rawPassword }, gasUrl);
-  if (!out.ok) {
-    msg.className = "status-err";
-    msg.textContent = "Đăng nhập thất bại: " + out.error;
-    return;
-  }
+  if (!out.ok) { msg.className = "status-err"; msg.textContent = "Đăng nhập thất bại: " + out.error; return; }
 
   localStorage.setItem(CFG_KEY, JSON.stringify({ gasUrl, username }));
   STATE.gasUrl = gasUrl;
-  STATE.auth = {
-    username: out.user.username,
-    passHash,
-    rawPassword,
-    role: out.user.role,
-    fullName: out.user.fullName
-  };
+  STATE.auth = { username: out.user.username, passHash, rawPassword, role: out.user.role, fullName: out.user.fullName };
 
   applyRoleVisibility();
   document.getElementById("loginScreen").classList.add("hidden");
@@ -533,7 +620,6 @@ function applyRoleVisibility() {
   document.querySelectorAll(".super-only").forEach(el => el.classList.toggle("hidden", !isSuper));
 }
 
-// Chuyển Tab + tự đồng bộ nhẹ
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -544,7 +630,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 });
 
 // ============================================================================
-// 3. CƠ CHẾ ĐỒNG BỘ 2 CHIỀU (SINGLE SOURCE OF TRUTH)
+// 2. ĐỒNG BỘ 2 CHIỀU TỪ GOOGLE SHEET
 // ============================================================================
 async function syncAllFromSheet() {
   if (!STATE.auth) return;
@@ -566,6 +652,13 @@ async function syncAllFromSheet() {
   STATE.results = out.results || [];
   STATE.users = out.users || [];
 
+  if (out.availableClasses?.length) {
+    document.getElementById("classListDatalist").innerHTML = out.availableClasses.map(c => {
+      const p = c.split("_");
+      return `<option value="${p.slice(1).join("_")}">${c}</option>`;
+    }).join("");
+  }
+
   setSyncBadge(`Đồng bộ Sheet • ${STATE.serverTime}`, true);
   renderExamSelector(examId);
   renderStudentsTable();
@@ -580,9 +673,7 @@ async function syncAllFromSheet() {
 function startAutoSync() {
   if (STATE.syncTimer) clearInterval(STATE.syncTimer);
   STATE.syncTimer = setInterval(() => {
-    if (document.getElementById("chkAutoSync").checked && document.visibilityState === "visible") {
-      syncAllFromSheet();
-    }
+    if (document.getElementById("chkAutoSync").checked && document.visibilityState === "visible") syncAllFromSheet();
   }, 30000);
 }
 
@@ -601,13 +692,10 @@ function renderExamSelector(prevSelected) {
   sel.innerHTML = STATE.exams.map(e =>
     `<option value="${e.exam_id}">${e.exam_id} — ${e.ten_de} (${e.so_ma_de} mã)</option>`
   ).join("");
-  if (prevSelected && STATE.exams.some(e => e.exam_id === prevSelected)) {
-    sel.value = prevSelected;
-  }
-  const activeExam = STATE.exams.find(e => e.exam_id === sel.value) || STATE.exams[0];
+  if (prevSelected && STATE.exams.some(e => e.exam_id === prevSelected)) sel.value = prevSelected;
+  const active = STATE.exams.find(e => e.exam_id === sel.value) || STATE.exams[0];
   try {
-    const keys = JSON.parse(activeExam.keys_json || "{}");
-    const codes = Object.keys(keys);
+    const codes = Object.keys(JSON.parse(active.keys_json || "{}"));
     updateCodeOptions(codes.length ? codes : ["101","102","103","104","105","106"]);
   } catch (_) {
     updateCodeOptions(["101","102","103","104","105","106"]);
@@ -617,16 +705,167 @@ function renderExamSelector(prevSelected) {
 function updateCodeOptions(codes) {
   const scanSel = document.getElementById("scanMaDe");
   const fltSel = document.getElementById("fltMaDe");
-  const curScan = scanSel.value, curFlt = fltSel.value;
+  const curS = scanSel.value, curF = fltSel.value;
   scanSel.innerHTML = codes.map(c => `<option value="${c}">Mã ${c}</option>`).join("");
   fltSel.innerHTML = `<option value="">-- Tất cả mã đề --</option>` + codes.map(c => `<option value="${c}">Mã ${c}</option>`).join("");
-  if (codes.includes(curScan)) scanSel.value = curScan;
-  if (codes.includes(curFlt)) fltSel.value = curFlt;
+  if (codes.includes(curS)) scanSel.value = curS;
+  if (codes.includes(curF)) fltSel.value = curF;
 }
 
 // ============================================================================
-// 4. TRỘN 4–6 MÃ ĐỀ & LƯU LÊN TAB EXAMS
+// 3. NHẬP FILE ĐỀ .DOCX, TRỘN 4–6 MÃ ĐỀ & XUẤT FILE WORD IN ẤN
 // ============================================================================
+document.getElementById("btnParseDocx").addEventListener("click", async () => {
+  const file = document.getElementById("docxInput").files[0];
+  if (!file) { alert("Hãy chọn file đề định dạng .docx trước."); return; }
+  if (typeof mammoth === "undefined") { alert("Thư viện đọc .docx chưa tải xong, vui lòng thử lại."); return; }
+
+  const statusEl = document.getElementById("docxStatus");
+  statusEl.textContent = "Đang đọc và phân tích cấu trúc file .docx...";
+
+  try {
+    const buf = await file.arrayBuffer();
+    // Đọc cả HTML (để phát hiện đáp án in đậm/gạch chân) và Text thuần
+    const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buf });
+    const parsed = parseDocxHtmlToExam(htmlRes.value);
+    document.getElementById("examJson").value = JSON.stringify(parsed, null, 2);
+    statusEl.innerHTML = `<span class="status-ok">✅ Đã phân tích file "${file.name}": ${parsed.mcq.length} câu MCQ • ${parsed.tf.length} câu Đúng-Sai • ${parsed.sa.length} câu TL ngắn • ${parsed.essay.length} câu Tự luận.</span>`;
+    buildVariants();
+  } catch (e) {
+    statusEl.innerHTML = `<span class="status-err">Lỗi đọc .docx: ${e.message}</span>`;
+  }
+});
+
+function parseDocxHtmlToExam(htmlStr) {
+  const div = document.createElement("div");
+  div.innerHTML = htmlStr;
+  const blocks = Array.from(div.querySelectorAll("p, li")).map(el => ({
+    text: el.textContent.replace(/\s+/g, " ").trim(),
+    html: el.innerHTML
+  })).filter(b => b.text);
+
+  const exam = { mcq: [], tf: [], sa: [], essay: [] };
+  let section = "MCQ"; // MCQ | TF | SA | ESSAY
+  let cur = null;
+
+  const flushCur = () => {
+    if (!cur) return;
+    if (cur.type === "MCQ" && cur.options.length >= 2) {
+      exam.mcq.push({ id: `M${exam.mcq.length + 1}`, q: cur.q, options: cur.options, ans: cur.ans >= 0 ? cur.ans : 0 });
+    } else if (cur.type === "TF" && cur.items.length > 0) {
+      while (cur.ans.length < cur.items.length) cur.ans.push(false);
+      exam.tf.push({ id: `T${exam.tf.length + 1}`, q: cur.q, items: cur.items, ans: cur.ans });
+    } else if (cur.type === "SA") {
+      exam.sa.push({ id: `S${exam.sa.length + 1}`, q: cur.q, ans: cur.ans || "" });
+    } else if (cur.type === "ESSAY") {
+      exam.essay.push({ id: `E${exam.essay.length + 1}`, q: cur.q });
+    }
+    cur = null;
+  };
+
+  for (const b of blocks) {
+    const t = b.text;
+    const upper = t.toUpperCase();
+
+    // Nhận diện tiêu đề phần
+    if (/^PHẦN\s*I\b|NHIỀU LỰA CHỌN/i.test(upper)) { flushCur(); section = "MCQ"; continue; }
+    if (/^PHẦN\s*II\b|ĐÚNG\s*[-–]?\s*SAI/i.test(upper)) { flushCur(); section = "TF"; continue; }
+    if (/^PHẦN\s*III\b|TRẢ LỜI NGẮN/i.test(upper)) { flushCur(); section = "SA"; continue; }
+    if (/^PHẦN\s*IV\b|^TỰ LUẬN/i.test(upper)) { flushCur(); section = "ESSAY"; continue; }
+
+    // Nhận diện bắt đầu câu hỏi mới
+    const qMatch = t.match(/^(?:Câu|Bài)\s*\d+\s*[:.)]?\s*(.*)$/i);
+    if (qMatch) {
+      flushCur();
+      const qText = qMatch[1].trim();
+      if (section === "MCQ") cur = { type: "MCQ", q: qText, options: [], ans: -1 };
+      else if (section === "TF") cur = { type: "TF", q: qText, items: [], ans: [] };
+      else if (section === "SA") cur = { type: "SA", q: qText, ans: "" };
+      else cur = { type: "ESSAY", q: qText };
+      continue;
+    }
+
+    if (!cur) continue;
+
+    // Dòng đáp án tường minh (Đáp án: B | Đáp án: Đ-S-Đ-S | Đáp án: 1100)
+    const ansLine = t.match(/^(?:Đáp án|ĐA|Key)\s*[:.]\s*(.+)$/i);
+    if (ansLine) {
+      const val = ansLine[1].trim();
+      if (cur.type === "MCQ") {
+        const idx = ["A", "B", "C", "D"].indexOf(val.toUpperCase()[0]);
+        if (idx >= 0) cur.ans = idx;
+      } else if (cur.type === "TF") {
+        const chars = val.toUpperCase().replace(/[^ĐSFT]/g, "");
+        cur.ans = Array.from(chars).map(ch => ch === "Đ" || ch === "T");
+      } else if (cur.type === "SA") {
+        cur.ans = val;
+      }
+      continue;
+    }
+
+    if (cur.type === "MCQ") {
+      // Tách nhiều phương án trên cùng 1 dòng hoặc từng dòng riêng
+      const optRegex = /(\*?[A-D]\*?)\s*[.)]\s*([^A-D]+?)(?=(?:\s+\*?[A-D]\*?\s*[.)])|$)/g;
+      const singleOpt = t.match(/^(\*?)([A-D])(\*?)\s*[.)]\s*(.+)$/);
+      if (singleOpt) {
+        const isStar = singleOpt[1] === "*" || singleOpt[3] === "*";
+        const isBoldOrUnderline = /<(strong|b|u)\b[^>]*>\s*[A-D][.)]?\s*<\/(strong|b|u)>/i.test(b.html);
+        if (isStar || isBoldOrUnderline) cur.ans = cur.options.length;
+        cur.options.push(singleOpt[4].trim());
+      } else {
+        let m, matchedAny = false;
+        while ((m = optRegex.exec(t)) !== null) {
+          matchedAny = true;
+          if (m[1].includes("*")) cur.ans = cur.options.length;
+          cur.options.push(m[2].trim());
+        }
+        if (!matchedAny) cur.q += " " + t;
+      }
+    } else if (cur.type === "TF") {
+      const tfMatch = t.match(/^(\*?)([a-d])\s*[.)]\s*(.+)$/i);
+      if (tfMatch) {
+        let itemText = tfMatch[3].trim();
+        let isTrue = tfMatch[1] === "*";
+        if (/\(\s*Đ\s*\)|\[\s*Đ\s*\]$/i.test(itemText)) { isTrue = true; itemText = itemText.replace(/[\(\[]\s*Đ\s*[\)\]]$/i, "").trim(); }
+        else if (/\(\s*S\s*\)|\[\s*S\s*\]$/i.test(itemText)) { isTrue = false; itemText = itemText.replace(/[\(\[]\s*S\s*[\)\]]$/i, "").trim(); }
+        cur.items.push(itemText);
+        cur.ans.push(isTrue);
+      } else {
+        cur.q += " " + t;
+      }
+    } else {
+      cur.q += "\n" + t;
+    }
+  }
+  flushCur();
+  return exam;
+}
+
+document.getElementById("btnDownloadDocxTemplate").addEventListener("click", () => {
+  const html = `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:13pt;}</style></head><body>
+    <p><b>PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN</b></p>
+    <p>Câu 1: Đơn vị của công suất là gì?</p>
+    <p>A. J</p><p>*B. W</p><p>C. N</p><p>D. Pa</p>
+    <p>Câu 2: Dụng cụ đo cường độ dòng điện là?</p>
+    <p>A. Vôn kế</p><p>*B. Ampe kế</p><p>C. Lực kế</p><p>D. Nhiệt kế</p>
+    <p><b>PHẦN II. TRẮC NGHIỆM ĐÚNG - SAI</b></p>
+    <p>Câu 1: Khi nói về mạch điện nối tiếp:</p>
+    <p>a) Cường độ dòng điện qua các đèn bằng nhau [Đ]</p>
+    <p>b) Hiệu điện thế hai đầu mạch bằng tổng hiệu điện thế từng đèn [Đ]</p>
+    <p>c) Nếu 1 đèn hỏng, đèn kia vẫn sáng [S]</p>
+    <p>d) Điện trở tương đương nhỏ hơn từng điện trở thành phần [S]</p>
+    <p><b>PHẦN III. TRẮC NGHIỆM TRẢ LỜI NGẮN</b></p>
+    <p>Câu 1: Tính điện năng A = U.I.t với U = 220V, I = 0.5A, t = 10s (đơn vị J).</p>
+    <p>Đáp án: 1100</p>
+    <p><b>PHẦN IV. TỰ LUẬN</b></p>
+    <p>Câu 1: Trình bày cách mắc ampe kế vào mạch điện để đo cường độ dòng điện.</p>
+  </body></html>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + html], { type: "application/msword" }));
+  a.download = "De_Mau_Chuan_Tron.doc";
+  a.click();
+});
+
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -636,30 +875,37 @@ function shuffle(arr) {
   return a;
 }
 
+function getRequestedCodeList() {
+  const count = parseInt(document.getElementById("shCodeCount").value, 10);
+  const custom = document.getElementById("shCustomCodes").value.split(",").map(s => s.trim()).filter(Boolean);
+  const codes = [];
+  for (let i = 0; i < count; i++) codes.push(custom[i] || String(101 + i));
+  return codes;
+}
+
 function buildVariants() {
   let master;
   try { master = JSON.parse(document.getElementById("examJson").value); }
   catch (e) { alert("JSON đề gốc không hợp lệ: " + e.message); return null; }
 
-  const count = parseInt(document.getElementById("shCodeCount").value, 10);
+  const codes = getRequestedCodeList();
   const letters = ["A", "B", "C", "D"];
   const variants = {};
   const keysJson = {};
 
-  for (let i = 0; i < count; i++) {
-    const code = String(101 + i);
-    // MCQ: trộn câu + trộn đáp án
+  codes.forEach(code => {
+    // 1. MCQ: trộn câu + trộn đáp án A/B/C/D
     const mcq = shuffle(master.mcq || []).map(item => {
       const opts = shuffle(item.options.map((t, idx) => ({ t, ok: idx === item.ans })));
       return { id: item.id, q: item.q, options: opts.map(o => o.t), ans: letters[opts.findIndex(o => o.ok)] };
     });
-    // Đúng-Sai: chỉ trộn câu, GIỮ NGUYÊN thứ tự a, b, c, d
+    // 2. Đúng-Sai: CHỈ trộn thứ tự câu, GIỮ NGUYÊN ý a), b), c), d)
     const tf = shuffle(master.tf || []).map(item => ({
       id: item.id, q: item.q, items: item.items.slice(), ans: item.ans.slice()
     }));
-    // Trả lời ngắn: trộn câu
+    // 3. Trả lời ngắn: trộn thứ tự câu
     const sa = shuffle(master.sa || []).map(item => ({ id: item.id, q: item.q, ans: String(item.ans).trim() }));
-    // Tự luận: KHÔNG trộn
+    // 4. Tự luận: GIỮ NGUYÊN
     const essay = (master.essay || []).slice();
 
     variants[code] = { mcq, tf, sa, essay };
@@ -668,37 +914,74 @@ function buildVariants() {
       tf: tf.map(x => x.ans.map(b => b ? "Đ" : "S").join("")),
       sa: sa.map(x => x.ans)
     };
-  }
+  });
 
   STATE.localVariants = { master, variants, keysJson };
   document.getElementById("variantsBox").innerHTML = Object.entries(variants).map(([c, v]) => `
     <div class="card" style="padding:10px;">
-      <div class="row between"><strong>Mã ${c}</strong><span class="badge">MCQ: ${v.mcq.map(x => x.ans).join(",")}</span></div>
+      <div class="row between"><strong>Mã đề ${c}</strong><span class="badge">MCQ: ${v.mcq.map(x => x.ans).join(",")}</span></div>
       <div class="muted" style="margin-top:4px;">Đ-S: ${v.tf.map(x => x.ans.map(b => b ? "Đ" : "S").join("")).join(" | ")}</div>
       <div class="muted">TLN: ${v.sa.map(x => x.ans).join(" | ")}</div>
-      <div class="muted">Tự luận (cố định): ${v.essay.map(x => x.id).join(", ") || "Không"}</div>
+      <div class="muted">Tự luận (giữ nguyên): ${v.essay.length} câu</div>
     </div>
   `).join("");
   return STATE.localVariants;
 }
 
 document.getElementById("btnShuffle").addEventListener("click", buildVariants);
+
 document.getElementById("btnSaveExam").addEventListener("click", async () => {
   const built = STATE.localVariants.keysJson ? STATE.localVariants : buildVariants();
   if (!built) return;
   const examId = document.getElementById("shExamId").value.trim();
   const tenDe = document.getElementById("shExamTitle").value.trim();
+  const scoringConfig = {
+    mcqPerQ: parseFloat(document.getElementById("scMcq").value) || 0.25,
+    tfPerQ: parseFloat(document.getElementById("scTf").value) || 1.0,
+    tfMode: document.getElementById("scTfMode").value,
+    saPerQ: parseFloat(document.getElementById("scSa").value) || 0.5
+  };
   const out = await apiPost("saveExam", {
-    examId, tenDe,
-    soMaDe: Object.keys(built.keysJson).length,
-    keysJson: built.keysJson,
-    masterJson: built.master
+    examId, tenDe, soMaDe: Object.keys(built.keysJson).length,
+    keysJson: built.keysJson, masterJson: built.master, scoringConfig
   });
-  alert(out.ok ? `Đã đồng bộ đề "${examId}" lên tab EXAMS trên Google Sheet!` : ("Lỗi: " + out.error));
-  if (out.ok) {
-    await syncAllFromSheet();
-    document.getElementById("globalExamSel").value = examId;
-  }
+  alert(out.ok ? `Đã lưu đề "${examId}" và thang điểm lên Google Sheet!` : ("Lỗi: " + out.error));
+  if (out.ok) { await syncAllFromSheet(); document.getElementById("globalExamSel").value = examId; }
+});
+
+document.getElementById("btnExportWordVariants").addEventListener("click", () => {
+  const built = STATE.localVariants.variants ? STATE.localVariants : buildVariants();
+  if (!built) return;
+  const title = document.getElementById("shExamTitle").value.trim();
+  const letters = ["A", "B", "C", "D"];
+  const abcd = ["a", "b", "c", "d"];
+
+  const pagesHtml = Object.entries(built.variants).map(([code, v], idx) => `
+    <div style="${idx > 0 ? "page-break-before: always;" : ""}">
+      <h3 style="text-align:center;margin:0;">${title} — MÃ ĐỀ: ${code}</h3>
+      <p style="text-align:center;margin:4px 0 12px;">Họ và tên: .................................................. SBD: .................. Lớp: ..........</p>
+      ${v.mcq.length ? `<p><b>PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN</b></p>` + v.mcq.map((q, i) => `
+        <p style="margin:4px 0;"><b>Câu ${i + 1}:</b> ${q.q}<br/>
+        ${q.options.map((opt, oi) => `<b>${letters[oi]}.</b> ${opt}`).join(" &nbsp;&nbsp;&nbsp; ")}</p>
+      `).join("") : ""}
+      ${v.tf.length ? `<p><b>PHẦN II. TRẮC NGHIỆM ĐÚNG – SAI</b></p>` + v.tf.map((q, i) => `
+        <p style="margin:4px 0;"><b>Câu ${i + 1}:</b> ${q.q}</p>
+        ${q.items.map((it, ii) => `<p style="margin:2px 0 2px 16px;">${abcd[ii]}) ${it}</p>`).join("")}
+      `).join("") : ""}
+      ${v.sa.length ? `<p><b>PHẦN III. TRẮC NGHIỆM TRẢ LỜI NGẮN</b></p>` + v.sa.map((q, i) => `
+        <p style="margin:4px 0;"><b>Câu ${i + 1}:</b> ${q.q}</p>
+      `).join("") : ""}
+      ${v.essay.length ? `<p><b>PHẦN IV. TỰ LUẬN</b></p>` + v.essay.map((q, i) => `
+        <p style="margin:4px 0;"><b>Câu ${i + 1}:</b> ${q.q}</p>
+      `).join("") : ""}
+    </div>
+  `).join("");
+
+  const fullHtml = `<html><head><meta charset="utf-8"><style>@page{size:A4;margin:2cm;}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.35;}</style></head><body>${pagesHtml}</body></html>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + fullHtml], { type: "application/msword" }));
+  a.download = `Bo_De_Tron_${document.getElementById("shExamId").value.trim()}.doc`;
+  a.click();
 });
 
 document.getElementById("btnExportKeys").addEventListener("click", () => {
@@ -709,13 +992,64 @@ document.getElementById("btnExportKeys").addEventListener("click", () => {
 });
 
 // ============================================================================
-// 5. ĐỘNG CƠ OMR 3 PHẦN (LỌC KHUNG HỒNG BÚT CHÌ + CỜ CẢNH BÁO)
+// 4. ĐỘNG CƠ OMR NÂNG CAO (OPENCV NẮN GÓC + ĐỌC SBD & MÃ ĐỀ + KHOANH Ô ĐỌC)
 // ============================================================================
 const SHEET_ROI = {
+  sbd:   { x: 0.725, y: 0.105, w: 0.125, h: 0.185, cols: 6, rows: 10 },
+  code:  { x: 0.858, y: 0.105, w: 0.072, h: 0.185, cols: 3, rows: 10 },
   part1: { x: 0.082, y: 0.355, w: 0.855, h: 0.162, blocks: 4, rows: 10, opts: 4 },
   part2: { x: 0.082, y: 0.568, w: 0.855, h: 0.115, blocks: 4 },
   part3: { x: 0.082, y: 0.728, w: 0.855, h: 0.182, cols: 6 }
 };
+
+function warpIfAvailable(srcCanvas) {
+  const wantWarp = document.getElementById("chkUseWarp").checked;
+  if (!wantWarp || typeof cv === "undefined" || !cv.Mat) return { canvas: srcCanvas, warped: false };
+
+  let src, gray, blur, thresh, contours, hierarchy;
+  try {
+    src = cv.imread(srcCanvas);
+    gray = new cv.Mat(); blur = new cv.Mat(); thresh = new cv.Mat();
+    contours = new cv.MatVector(); hierarchy = new cv.Mat();
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
+    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+    cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    const markers = [];
+    for (let i = 0; i < contours.size(); i++) {
+      const area = cv.contourArea(contours.get(i));
+      if (area < 200) continue;
+      const rect = cv.boundingRect(contours.get(i));
+      const ratio = rect.width / Math.max(1, rect.height);
+      if (ratio > 0.72 && ratio < 1.38) markers.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
+    }
+
+    const w = src.cols, h = src.rows;
+    const pick = (fn) => markers.filter(fn).sort((a, b) => b.area - a.area)[0];
+    const tl = pick(m => m.cx < w * 0.25 && m.cy < h * 0.22);
+    const tr = pick(m => m.cx > w * 0.75 && m.cy < h * 0.22);
+    const bl = pick(m => m.cx < w * 0.25 && m.cy > h * 0.78);
+    const br = pick(m => m.cx > w * 0.75 && m.cy > h * 0.78);
+    if (!tl || !tr || !bl || !br) return { canvas: srcCanvas, warped: false };
+
+    const outW = 1240, outH = 1754;
+    const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.cx, tl.cy, tr.cx, tr.cy, br.cx, br.cy, bl.cx, bl.cy]);
+    const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [40, 40, outW - 40, 40, outW - 40, outH - 40, 40, outH - 40]);
+    const M = cv.getPerspectiveTransform(srcTri, dstTri);
+    const dst = new cv.Mat();
+    cv.warpPerspective(src, dst, M, new cv.Size(outW, outH));
+    const warpedCanvas = document.createElement("canvas");
+    cv.imshow(warpedCanvas, dst);
+    srcTri.delete(); dstTri.delete(); M.delete(); dst.delete();
+    return { canvas: warpedCanvas, warped: true };
+  } catch (_) {
+    return { canvas: srcCanvas, warped: false };
+  } finally {
+    if (src) src.delete(); if (gray) gray.delete(); if (blur) blur.delete();
+    if (thresh) thresh.delete(); if (contours) contours.delete(); if (hierarchy) hierarchy.delete();
+  }
+}
 
 function toPencilGray(srcCanvas) {
   const out = document.createElement("canvas");
@@ -739,36 +1073,58 @@ function cellFill(ctx, x, y, w, h) {
   const rw = Math.max(1, Math.floor(w * 0.64)), rh = Math.max(1, Math.floor(h * 0.64));
   const data = ctx.getImageData(rx, ry, rw, rh).data;
   let dark = 0, total = 0;
-  for (let i = 0; i < data.length; i += 4) { if (data[i] < 135) dark++; total++; }
+  for (let i = 0; i < data.length; i += 4) { if (data[i] < 138) dark++; total++; }
   return dark / Math.max(1, total);
 }
 
-function pickMark(ratios, labels, minRatio = 0.42, gap = 0.14) {
-  const ranked = ratios.map((v, i) => ({ v, l: labels[i] })).sort((a, b) => b.v - a.v);
-  if (!ranked[0] || ranked[0].v < minRatio) return { val: "", flag: "BLANK" };
-  if (ranked[1] && ranked[1].v >= minRatio && (ranked[0].v - ranked[1].v) < gap) return { val: ranked[0].l, flag: "MULTI_MARK" };
-  return { val: ranked[0].l, flag: ranked[0].v < 0.55 ? "LOW_CONF" : "OK" };
+function pickMark(ratios, labels, minRatio = 0.40, gap = 0.14) {
+  const ranked = ratios.map((v, i) => ({ v, l: labels[i], idx: i })).sort((a, b) => b.v - a.v);
+  if (!ranked[0] || ranked[0].v < minRatio) return { val: "", idx: -1, flag: "BLANK" };
+  if (ranked[1] && ranked[1].v >= minRatio && (ranked[0].v - ranked[1].v) < gap) return { val: ranked[0].l, idx: ranked[0].idx, flag: "MULTI_MARK" };
+  return { val: ranked[0].l, idx: ranked[0].idx, flag: ranked[0].v < (minRatio + 0.12) ? "LOW_CONF" : "OK" };
 }
 
-function runOmrOnCanvas(canvas) {
-  const gray = toPencilGray(canvas);
+function runOmrOnCanvas(srcCanvas, drawOverlay = true) {
+  const prep = warpIfAvailable(srcCanvas);
+  const gray = toPencilGray(prep.canvas);
   const ctx = gray.getContext("2d");
   const W = gray.width, H = gray.height;
   const dx = (parseFloat(document.getElementById("offDx").value) || 0) * W;
   const dy = (parseFloat(document.getElementById("offDy").value) || 0) * H;
+  const minR = parseFloat(document.getElementById("pencilThresh").value) || 0.40;
   const flags = [];
+  const drawMarks = [];
 
+  // 0. Đọc SBD (6 cột) & Mã đề (3 cột)
+  const digits = ["0","1","2","3","4","5","6","7","8","9"];
+  const readCols = (roi, numCols) => {
+    let out = "";
+    const cw = (roi.w * W) / numCols, rh = (roi.h * H) / 10;
+    for (let c = 0; c < numCols; c++) {
+      const ratios = digits.map((_, r) => cellFill(ctx, roi.x * W + c * cw + dx, roi.y * H + r * rh + dy, cw, rh));
+      const p = pickMark(ratios, digits, minR, 0.14);
+      out += p.val || "";
+    }
+    return out;
+  };
+  const sbdRead = readCols(SHEET_ROI.sbd, 6);
+  const maDeRead = readCols(SHEET_ROI.code, 3);
+
+  // 1. Phần I: 40 MCQ
   const mcq = [];
   const p1 = SHEET_ROI.part1, bw = (p1.w * W) / p1.blocks;
   for (let b = 0; b < p1.blocks; b++) {
     const bx = p1.x * W + b * bw + dx, by = p1.y * H + dy, rowH = (p1.h * H) / p1.rows, colW = bw / p1.opts;
     for (let r = 0; r < p1.rows; r++) {
-      const p = pickMark([0, 1, 2, 3].map(o => cellFill(ctx, bx + o * colW, by + r * rowH, colW, rowH)), ["A", "B", "C", "D"]);
-      if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`M${b * 10 + r + 1}:${p.flag}`);
+      const ratios = [0,1,2,3].map(o => cellFill(ctx, bx + o * colW, by + r * rowH, colW, rowH));
+      const p = pickMark(ratios, ["A","B","C","D"], minR, 0.14);
+      if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`M${b*10+r+1}:${p.flag}`);
+      if (p.idx >= 0) drawMarks.push({ x: bx + p.idx * colW + colW/2, y: by + r * rowH + rowH/2, ok: p.flag === "OK" });
       mcq.push(p.val);
     }
   }
 
+  // 2. Phần II: 8 Đúng-Sai
   const tf = [];
   const p2 = SHEET_ROI.part2, p2bw = (p2.w * W) / p2.blocks;
   for (let b = 0; b < p2.blocks; b++) {
@@ -779,38 +1135,58 @@ function runOmrOnCanvas(canvas) {
         const p = pickMark([
           cellFill(ctx, bx + q * halfW, by + k * rowH, subW, rowH),
           cellFill(ctx, bx + q * halfW + subW, by + k * rowH, subW, rowH)
-        ], ["Đ", "S"]);
-        if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`T${b * 2 + q + 1}${String.fromCharCode(97 + k)}:${p.flag}`);
+        ], ["Đ","S"], minR, 0.14);
+        if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`T${b*2+q+1}${String.fromCharCode(97+k)}:${p.flag}`);
+        if (p.idx >= 0) drawMarks.push({ x: bx + q * halfW + p.idx * subW + subW/2, y: by + k * rowH + rowH/2, ok: p.flag === "OK" });
         s += p.val || "_";
       }
       tf.push(s);
     }
   }
 
+  // 3. Phần III: 6 Trả lời ngắn
   const sa = [];
   const p3 = SHEET_ROI.part3, p3cw = (p3.w * W) / p3.cols, p3rh = (p3.h * H) / 12;
-  const p3Labels = ["-", ",", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+  const p3Labels = ["-",",","0","1","2","3","4","5","6","7","8","9"];
   for (let c = 0; c < p3.cols; c++) {
-    const p = pickMark(p3Labels.map((_, r) => cellFill(ctx, p3.x * W + c * p3cw + dx, p3.y * H + r * p3rh + dy, p3cw, p3rh)), p3Labels, 0.44, 0.15);
-    if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`S${c + 1}:${p.flag}`);
+    const p = pickMark(p3Labels.map((_, r) => cellFill(ctx, p3.x * W + c * p3cw + dx, p3.y * H + r * p3rh + dy, p3cw, p3rh)), p3Labels, minR + 0.02, 0.15);
+    if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`S${c+1}:${p.flag}`);
     sa.push(p.val);
   }
 
-  STATE.lastOmr = { mcq, tf, sa, flags };
+  // Vẽ vòng tròn xanh/đỏ trực quan lên canvas để kiểm chứng
+  if (drawOverlay) {
+    srcCanvas.width = prep.canvas.width; srcCanvas.height = prep.canvas.height;
+    const octx = srcCanvas.getContext("2d");
+    octx.drawImage(prep.canvas, 0, 0);
+    drawMarks.forEach(m => {
+      octx.beginPath(); octx.arc(m.x, m.y, Math.max(5, W * 0.008), 0, Math.PI * 2);
+      octx.lineWidth = 2.5; octx.strokeStyle = m.ok ? "#16a34a" : "#dc2626"; octx.stroke();
+    });
+  }
+
+  const res = { warped: prep.warped, sbdRead, maDeRead, mcq, tf, sa, flags };
+  STATE.lastOmr = res;
+  if (sbdRead) {
+    const hitStu = STATE.students.find(s => String(s.sbd).replace(/^0+/, "") === sbdRead.replace(/^0+/, ""));
+    document.getElementById("scanMaHoa").value = hitStu ? hitStu.ma_hoa : sbdRead;
+  }
+  if (/^\d{3}$/.test(maDeRead)) document.getElementById("scanMaDe").value = maDeRead;
   document.getElementById("scanMcq").value = mcq.filter(Boolean).slice(0, 12).join(",");
   document.getElementById("scanTf").value = tf.slice(0, 4).join(",");
   document.getElementById("scanSa").value = sa.filter(Boolean).join(",");
-  document.getElementById("omrFlagsMsg").textContent = flags.length
-    ? `⚠️ Phát hiện ${flags.length} cờ cần kiểm tra: ${flags.slice(0, 6).join(", ")}`
-    : "✅ Đọc nét chì rõ, không có cờ bất thường.";
-  return STATE.lastOmr;
+  document.getElementById("omrFlagsMsg").textContent =
+    `${prep.warped ? "Đã nắn 4 góc OpenCV • " : ""}SBD: ${sbdRead || "?"} • Mã đề: ${maDeRead || "?"} • ` +
+    (flags.length ? `⚠️ ${flags.length} cờ (${flags.slice(0, 5).join(", ")})` : "✅ Đọc chì rõ.");
+  return res;
 }
 
 document.getElementById("btnReadCanvas").addEventListener("click", () => {
-  if (!STATE.lastCanvas) { alert("Chưa có ảnh PDF hoặc ảnh chụp Camera."); return; }
-  runOmrOnCanvas(STATE.lastCanvas);
+  if (!STATE.lastCanvas) { alert("Chưa có ảnh PDF hoặc ảnh Camera."); return; }
+  runOmrOnCanvas(STATE.lastCanvas, true);
 });
 
+// PDF 1 trang
 document.getElementById("btnLoadPdf").addEventListener("click", async () => {
   const f = document.getElementById("pdfFile").files[0];
   if (!f) { alert("Chọn file PDF trước."); return; }
@@ -818,52 +1194,109 @@ document.getElementById("btnLoadPdf").addEventListener("click", async () => {
   const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
   const pNum = Math.min(Math.max(1, parseInt(document.getElementById("pdfPageNum").value, 10) || 1), pdf.numPages);
   const page = await pdf.getPage(pNum);
-  const vp = page.getViewport({ scale: 1.4 });
+  const vp = page.getViewport({ scale: 1.5 });
   const c = document.getElementById("pdfCanvas");
   c.width = vp.width; c.height = vp.height;
   await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
   STATE.lastCanvas = c;
-  document.getElementById("pdfMsg").textContent = `Đã tải trang ${pNum}/${pdf.numPages} (${f.name}).`;
-  runOmrOnCanvas(c);
+  document.getElementById("pdfMsg").textContent = `Đã đọc trang ${pNum}/${pdf.numPages} (${f.name}).`;
+  runOmrOnCanvas(c, true);
 });
 
+// PDF HÀNG LOẠT TẤT CẢ CÁC TRANG
+document.getElementById("btnBatchPdf").addEventListener("click", async () => {
+  const f = document.getElementById("pdfFile").files[0];
+  if (!f) { alert("Chọn file PDF trước."); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+  const msg = document.getElementById("pdfMsg");
+  const c = document.getElementById("pdfCanvas");
+  const items = [];
+
+  for (let p = 1; p <= pdf.numPages; p++) {
+    msg.textContent = `⚡ Đang quét hàng loạt trang ${p}/${pdf.numPages}...`;
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({ scale: 1.4 });
+    c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    const r = runOmrOnCanvas(c, false);
+
+    // Tự đối chiếu SBD sang ma_hoa
+    const hitStu = r.sbdRead
+      ? STATE.students.find(s => String(s.sbd).replace(/^0+/, "") === r.sbdRead.replace(/^0+/, ""))
+      : null;
+    const maHoa = hitStu ? hitStu.ma_hoa : (r.sbdRead || `PDF_TRANG_${p}`);
+    const maDe = /^\d{3}$/.test(r.maDeRead) ? r.maDeRead : document.getElementById("scanMaDe").value;
+
+    items.push({
+      maHoa, maDe, rawMcq: r.mcq, rawTf: r.tf, rawSa: r.sa,
+      nguon: r.flags.length ? `PDF_BATCH_P${p}_REVIEW` : `PDF_BATCH_P${p}`,
+      scanRef: JSON.stringify({ page: p, warped: r.warped, flags: r.flags })
+    });
+  }
+
+  msg.textContent = `Đang gửi ${items.length} bài lên Google Sheet...`;
+  const out = await apiPost("queueScanBatch", {
+    examId: document.getElementById("globalExamSel").value,
+    khoi: document.getElementById("globalKhoi").value,
+    lop: document.getElementById("globalLop").value.trim(),
+    items
+  });
+  msg.textContent = out.ok
+    ? `✅ Đã quét & lưu hàng loạt ${out.saved}/${items.length} bài từ PDF!`
+    : ("Lỗi: " + out.error);
+  if (out.ok) await syncAllFromSheet();
+});
+
+// CAMERA SMARTPHONE FULL HD + FLASH
 document.getElementById("btnCamOn").addEventListener("click", async () => {
   try {
-    STATE.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    STATE.camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
     document.getElementById("camVideo").srcObject = STATE.camStream;
-    document.getElementById("camMsg").textContent = "Camera đang bật. Đặt phiếu phẳng, đủ sáng.";
+    const track = STATE.camStream.getVideoTracks()[0];
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    document.getElementById("btnCamFlash").classList.toggle("hidden", !caps.torch);
+    document.getElementById("camMsg").textContent = "Camera HD đã bật. Căn 4 góc phiếu vào khung xanh rồi bấm Chụp.";
   } catch (e) {
     document.getElementById("camMsg").textContent = "Không mở được camera: " + e.message;
   }
 });
 
+document.getElementById("btnCamFlash").addEventListener("click", async () => {
+  if (!STATE.camStream) return;
+  const track = STATE.camStream.getVideoTracks()[0];
+  STATE.torchOn = !STATE.torchOn;
+  try { await track.applyConstraints({ advanced: [{ torch: STATE.torchOn }] }); } catch (_) {}
+});
+
 document.getElementById("btnCamOff").addEventListener("click", () => {
   if (STATE.camStream) { STATE.camStream.getTracks().forEach(t => t.stop()); STATE.camStream = null; }
+  STATE.torchOn = false;
   document.getElementById("camVideo").srcObject = null;
+  document.getElementById("btnCamFlash").classList.add("hidden");
   document.getElementById("camMsg").textContent = "Đã tắt camera.";
 });
 
 document.getElementById("btnCamSnap").addEventListener("click", () => {
   const v = document.getElementById("camVideo"), c = document.getElementById("camCanvas");
-  if (!v.videoWidth) { alert("Camera chưa có hình."); return; }
+  if (!v.videoWidth) { alert("Camera chưa có khung hình."); return; }
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext("2d").drawImage(v, 0, 0);
   STATE.lastCanvas = c;
-  document.getElementById("camMsg").textContent = "Đã chụp ảnh phiếu.";
-  runOmrOnCanvas(c);
+  document.getElementById("camMsg").textContent = "Đã chụp ảnh HD & quét OMR.";
+  runOmrOnCanvas(c, true);
 });
 
-async function submitQueue(source, useOmr) {
+async function submitSingleQueue(source, useOmr) {
   const maHoa = document.getElementById("scanMaHoa").value.trim();
   const maDe = document.getElementById("scanMaDe").value;
-  if (!maHoa) { alert("Vui lòng nhập hoặc chọn Mã hoá HS."); return; }
+  if (!maHoa) { alert("Nhập hoặc chọn Mã hoá HS / SBD."); return; }
 
-  const rawMcq = (useOmr && STATE.lastOmr) ? STATE.lastOmr.mcq
-    : document.getElementById("scanMcq").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
-  const rawTf = (useOmr && STATE.lastOmr) ? STATE.lastOmr.tf
-    : document.getElementById("scanTf").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
-  const rawSa = (useOmr && STATE.lastOmr) ? STATE.lastOmr.sa
-    : document.getElementById("scanSa").value.split(",").map(s => s.trim()).filter(Boolean);
+  const rawMcq = (useOmr && STATE.lastOmr) ? STATE.lastOmr.mcq : document.getElementById("scanMcq").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+  const rawTf = (useOmr && STATE.lastOmr) ? STATE.lastOmr.tf : document.getElementById("scanTf").value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean);
+  const rawSa = (useOmr && STATE.lastOmr) ? STATE.lastOmr.sa : document.getElementById("scanSa").value.split(",").map(s => s.trim()).filter(Boolean);
 
   const out = await apiPost("queueScan", {
     examId: document.getElementById("globalExamSel").value,
@@ -871,33 +1304,29 @@ async function submitQueue(source, useOmr) {
     lop: document.getElementById("globalLop").value.trim(),
     maHoa, maDe, rawMcq, rawTf, rawSa,
     nguon: (useOmr && STATE.lastOmr?.flags?.length) ? `${source}_REVIEW` : source,
-    scanRef: JSON.stringify({ flags: (useOmr && STATE.lastOmr) ? STATE.lastOmr.flags : [] }),
-    overwriteQueued: true
+    scanRef: JSON.stringify({ warped: !!STATE.lastOmr?.warped, flags: STATE.lastOmr?.flags || [] })
   });
   alert(out.ok ? `Đã lưu bài ${maHoa} vào Google Sheet (QUEUED).` : ("Lỗi: " + out.error));
   if (out.ok) await syncAllFromSheet();
 }
 
-document.getElementById("btnPushManual").addEventListener("click", () => submitQueue("THU_CONG", false));
-document.getElementById("btnPushPdf").addEventListener("click", () => submitQueue("PDF", true));
-document.getElementById("btnPushCam").addEventListener("click", () => submitQueue("CAMERA", true));
+document.getElementById("btnPushManual").addEventListener("click", () => submitSingleQueue("THU_CONG", false));
+document.getElementById("btnPushPdf").addEventListener("click", () => submitSingleQueue("PDF", true));
+document.getElementById("btnPushCam").addEventListener("click", () => submitSingleQueue("CAMERA", true));
 
 // ============================================================================
-// 6. HIỂN THỊ BẢNG KẾT QUẢ, LỆNH CHẤM, THẨM TRA & KHÓA SỔ
+// 5. CHẤM ĐIỂM, XEM CHI TIẾT TỪNG CÂU, TỔNG KẾT KHỐI & TRA CỨU TÊN/SBD
 // ============================================================================
 function getFilteredResults() {
   const kw = document.getElementById("fltKeyword").value.trim().toLowerCase();
   const st = document.getElementById("fltStatus").value;
   const md = document.getElementById("fltMaDe").value;
   const onlyFlags = document.getElementById("fltOnlyFlags").checked;
-
   return STATE.results.filter(r => {
     if (st && r.status !== st) return false;
     if (md && String(r.ma_de) !== md) return false;
     if (kw && !r.ma_hoa.toLowerCase().includes(kw) && !r.ho_ten.toLowerCase().includes(kw) && !String(r.sbd).toLowerCase().includes(kw)) return false;
-    if (onlyFlags) {
-      try { if (!(JSON.parse(r.scan_ref || "{}").flags || []).length) return false; } catch (_) { return false; }
-    }
+    if (onlyFlags) { try { if (!(JSON.parse(r.scan_ref || "{}").flags || []).length) return false; } catch (_) { return false; } }
     return true;
   });
 }
@@ -906,26 +1335,23 @@ function renderResultsTable() {
   const isAdmin = ["SUPER_ADMIN", "SUB_ADMIN"].includes(STATE.auth?.role);
   const rows = getFilteredResults();
   document.getElementById("resultsBody").innerHTML = rows.map(r => {
-    const mcq = (() => { try { return JSON.parse(r.raw_mcq_json || "[]").join(","); } catch (_) { return ""; } })();
-    const tf = (() => { try { return JSON.parse(r.raw_tf_json || "[]").join(" | "); } catch (_) { return ""; } })();
-    const sa = (() => { try { return JSON.parse(r.raw_sa_json || "[]").join(" | "); } catch (_) { return ""; } })();
-    const flags = (() => { try { return (JSON.parse(r.scan_ref || "{}").flags || []).slice(0, 4).join(", "); } catch (_) { return ""; } })();
-    const editBtn = (isAdmin && r.status !== "AUDITED")
-      ? `<button class="ghost" onclick="openEditModal('${r.submission_id}')">Sửa</button>`
-      : `<span class="muted">—</span>`;
+    const flags = (() => { try { return (JSON.parse(r.scan_ref || "{}").flags || []).slice(0, 3).join(", "); } catch (_) { return ""; } })();
+    const btns = `
+      <button class="ghost sm" onclick="openDetailModal('${r.submission_id}')">Chi tiết</button>
+      ${isAdmin && r.status !== "AUDITED" ? `<button class="ghost sm" onclick="openEditModal('${r.submission_id}')">Sửa</button>` : ""}
+    `;
     return `<tr>
-      <td>${r.submission_id}</td>
       <td><strong>${r.ma_hoa}</strong></td>
       <td>${r.ho_ten}</td>
       <td>${r.sbd}</td>
       <td>${r.ma_de}</td>
-      <td>${mcq}</td>
-      <td>${tf}</td>
-      <td>${sa}</td>
-      <td><span class="pill ${r.status}">${r.status}</span></td>
+      <td>${r.mcq_score}</td>
+      <td>${r.tf_score}</td>
+      <td>${r.sa_score}</td>
       <td><strong>${r.total_tn}</strong></td>
+      <td><span class="pill ${r.status}">${r.status}</span></td>
       <td class="muted">${flags}</td>
-      <td class="${isAdmin ? "" : "hidden"}">${editBtn}</td>
+      <td>${btns}</td>
     </tr>`;
   }).join("");
 }
@@ -935,22 +1361,128 @@ function renderResultsTable() {
   document.getElementById(id).addEventListener("change", renderResultsTable);
 });
 
+window.showDetailObject = function(r) {
+  document.getElementById("detailHeader").innerHTML = `
+    <strong>${r.ho_ten}</strong> (SBD: <strong>${r.sbd || "—"}</strong> • Mã hoá: <strong>${r.ma_hoa}</strong>) — Lớp <strong>${r.khoi}_${r.lop}</strong> • Mã đề: <strong>${r.ma_de}</strong><br/>
+    Điểm MCQ: <strong>${r.mcq_score}</strong> | Đúng-Sai: <strong>${r.tf_score}</strong> | TL ngắn: <strong>${r.sa_score}</strong> → <strong>Tổng điểm TN: ${r.total_tn}</strong> (${r.status})
+  `;
+  let det = {};
+  try { det = JSON.parse(r.detail_json || "{}"); } catch (_) {}
+  if (!det.mcq && !det.tf && !det.sa) {
+    document.getElementById("detailBody").innerHTML = `<p class="muted">Bài chưa được chấm (trạng thái ${r.status}) hoặc chưa có chi tiết từng câu.</p>`;
+  } else {
+    const mcqTbl = det.mcq?.length ? `<h4>Phần I: Nhiều lựa chọn</h4><table><thead><tr><th>Câu</th><th>HS chọn</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th></tr></thead><tbody>` +
+      det.mcq.map(x => `<tr class="${x.ok ? "q-hit" : "q-miss"}"><td>Câu ${x.q}</td><td>${x.given || "(Trống)"}</td><td>${x.ans}</td><td>${x.ok ? "✅ Đúng" : "❌ Sai"}</td><td>+${x.pts}</td></tr>`).join("") + `</tbody></table>` : "";
+    const tfTbl = det.tf?.length ? `<h4>Phần II: Đúng – Sai (giữ nguyên thứ tự a,b,c,d)</h4><table><thead><tr><th>Câu</th><th>HS tô (a-b-c-d)</th><th>Đáp án chuẩn</th><th>Số ý đúng</th><th>Điểm</th></tr></thead><tbody>` +
+      det.tf.map(x => `<tr><td>Câu ${x.q}</td><td>${x.given || "____"}</td><td>${x.ans}</td><td>${x.hits}/${x.totalItems}</td><td><strong>+${x.pts}</strong></td></tr>`).join("") + `</tbody></table>` : "";
+    const saTbl = det.sa?.length ? `<h4>Phần III: Trả lời ngắn</h4><table><thead><tr><th>Câu</th><th>HS điền</th><th>Đáp án</th><th>Kết quả</th><th>Điểm</th></tr></thead><tbody>` +
+      det.sa.map(x => `<tr class="${x.ok ? "q-hit" : "q-miss"}"><td>Câu ${x.q}</td><td>${x.given || "(Trống)"}</td><td>${x.ans}</td><td>${x.ok ? "✅ Đúng" : "❌ Sai"}</td><td>+${x.pts}</td></tr>`).join("") + `</tbody></table>` : "";
+    document.getElementById("detailBody").innerHTML = mcqTbl + tfTbl + saTbl;
+  }
+  document.getElementById("detailModal").classList.remove("hidden");
+};
+
+window.openDetailModal = function(subId) {
+  const r = STATE.results.find(x => x.submission_id === subId);
+  if (r) window.showDetailObject(r);
+};
+document.getElementById("btnCloseDetail").addEventListener("click", () => document.getElementById("detailModal").classList.add("hidden"));
+
+// Tra cứu xuyên suốt Khối theo Tên / SBD
+document.getElementById("btnLookupGlobal").addEventListener("click", async () => {
+  const kw = document.getElementById("lookupKeyword").value.trim();
+  const box = document.getElementById("lookupResultsBox");
+  if (!kw) { alert("Nhập Tên học sinh hoặc SBD để tra cứu."); return; }
+  box.textContent = "Đang tìm kiếm trên toàn khối...";
+  const out = await apiPost("lookupStudent", {
+    keyword: kw,
+    khoi: document.getElementById("globalKhoi").value,
+    examId: document.getElementById("globalExamSel").value
+  });
+  if (!out.ok) { box.textContent = "Lỗi: " + out.error; return; }
+  if (!out.matches.length) { box.textContent = `Không tìm thấy học sinh khớp "${kw}".`; return; }
+
+  window._lookupCache = out.matches;
+  box.innerHTML = out.matches.map((m, idx) => `
+    <div class="row between" style="padding:4px 0; border-bottom:1px dashed #cbd5e1;">
+      <span><strong>${m.ho_ten}</strong> (SBD: ${m.sbd} • Lớp ${m.lop} • Mã đề ${m.ma_de}) → <strong>${m.total_tn}đ</strong></span>
+      <button class="sm" onclick="window.showDetailObject(window._lookupCache[${idx}])">Xem chi tiết câu</button>
+    </div>
+  `).join("");
+});
+
+// Tổng kết toàn Khối
+document.getElementById("btnLoadKhoiSummary").addEventListener("click", async () => {
+  const box = document.getElementById("khoiSummaryBox");
+  box.textContent = "Đang tổng hợp dữ liệu tất cả các lớp trong khối...";
+  const out = await apiPost("getGradeSummary", {
+    khoi: document.getElementById("globalKhoi").value,
+    examId: document.getElementById("globalExamSel").value
+  });
+  if (!out.ok) { box.textContent = "Lỗi: " + out.error; return; }
+  STATE.khoiSummary = out;
+  if (!out.classStats.length) { box.textContent = "Chưa có dữ liệu điểm nào trong khối này."; return; }
+  box.innerHTML = `<table><thead><tr><th>Lớp</th><th>Tổng bài</th><th>Đã chấm</th><th>ĐTB</th><th>Cao nhất</th><th>Thấp nhất</th><th>≥ 5.0</th></tr></thead><tbody>` +
+    out.classStats.map(c => `<tr><td><strong>${c.lop}</strong></td><td>${c.total}</td><td>${c.graded}</td><td><strong>${c.avg}</strong></td><td>${c.max}</td><td>${c.min}</td><td>${c.passRate}%</td></tr>`).join("") +
+    `</tbody></table>`;
+});
+
+// Xuất Excel (.xlsx) Lớp hiện tại & Toàn Khối bằng SheetJS
+function exportRowsToXlsx(filename, summaryStats, rows) {
+  if (typeof XLSX === "undefined") { alert("Thư viện Excel chưa tải xong."); return; }
+  const wb = XLSX.utils.book_new();
+  if (summaryStats?.length) {
+    const wsStat = XLSX.utils.json_to_sheet(summaryStats.map(c => ({
+      "Khối": c.khoi, "Lớp": c.lop, "Tổng bài": c.total, "Đã chấm": c.graded,
+      "Điểm TB": c.avg, "Cao nhất": c.max, "Thấp nhất": c.min, "Tỷ lệ >=5 (%)": c.passRate
+    })));
+    XLSX.utils.book_append_sheet(wb, wsStat, "TongKet_Khoi");
+  }
+  const wsMain = XLSX.utils.json_to_sheet(rows.map(r => ({
+    "Khối": r.khoi, "Lớp": r.lop, "Mã hoá": r.ma_hoa, "Họ tên": r.ho_ten, "SBD": r.sbd,
+    "Mã đề": r.ma_de, "Điểm MCQ": r.mcq_score, "Điểm Đ-S": r.tf_score, "Điểm TLN": r.sa_score,
+    "Tổng điểm TN": r.total_tn, "Trạng thái": r.status, "Cờ OMR": r.scan_ref
+  })));
+  XLSX.utils.book_append_sheet(wb, wsMain, "BangDiem_ChiTiet");
+
+  const wsRaw = XLSX.utils.json_to_sheet(rows.map(r => ({
+    "Lớp": r.lop, "Mã hoá": r.ma_hoa, "Họ tên": r.ho_ten, "SBD": r.sbd, "Mã đề": r.ma_de,
+    "MCQ thô": r.raw_mcq_json, "Đ-S thô": r.raw_tf_json, "TLN thô": r.raw_sa_json, "Chi tiết từng câu": r.detail_json
+  })));
+  XLSX.utils.book_append_sheet(wb, wsRaw, "ThamTra_DapAn");
+  XLSX.writeFile(wb, filename);
+}
+
+document.getElementById("btnExportClassXlsx").addEventListener("click", () => {
+  const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
+  exportRowsToXlsx(`TongKet_Lop_${b}.xlsx`, null, getFilteredResults());
+});
+
+document.getElementById("btnExportKhoiXlsx").addEventListener("click", async () => {
+  if (!STATE.khoiSummary) {
+    const out = await apiPost("getGradeSummary", {
+      khoi: document.getElementById("globalKhoi").value,
+      examId: document.getElementById("globalExamSel").value
+    });
+    if (!out.ok) { alert("Lỗi: " + out.error); return; }
+    STATE.khoiSummary = out;
+  }
+  exportRowsToXlsx(`TongKet_Khoi_${STATE.khoiSummary.khoi}.xlsx`, STATE.khoiSummary.classStats, STATE.khoiSummary.rows);
+});
+
+// Sửa đáp án thô & Chấm điểm & Khóa sổ
 window.openEditModal = function(subId) {
   const r = STATE.results.find(x => x.submission_id === subId);
   if (!r) return;
   STATE.editingSubId = subId;
-  document.getElementById("editMeta").textContent = `Bài ${r.submission_id} • Mã hoá: ${r.ma_hoa} (${r.ho_ten})`;
+  document.getElementById("editMeta").textContent = `Bài ${r.submission_id} • ${r.ma_hoa} (${r.ho_ten})`;
   document.getElementById("editMaDe").value = r.ma_de;
   document.getElementById("editMcq").value = JSON.parse(r.raw_mcq_json || "[]").join(",");
   document.getElementById("editTf").value = JSON.parse(r.raw_tf_json || "[]").join(",");
   document.getElementById("editSa").value = JSON.parse(r.raw_sa_json || "[]").join(",");
   document.getElementById("editModal").classList.remove("hidden");
 };
-
-document.getElementById("btnCancelEdit").addEventListener("click", () => {
-  document.getElementById("editModal").classList.add("hidden");
-});
-
+document.getElementById("btnCancelEdit").addEventListener("click", () => document.getElementById("editModal").classList.add("hidden"));
 document.getElementById("btnConfirmEdit").addEventListener("click", async () => {
   const out = await apiPost("updateSubmissionRaw", {
     khoi: document.getElementById("globalKhoi").value,
@@ -973,15 +1505,14 @@ async function runGrade(regrade) {
     examId: document.getElementById("globalExamSel").value,
     regrade
   });
-  alert(out.ok ? `Hoàn tất! Đã chấm ${out.gradedCount} bài theo ma trận chuẩn trên Google Sheet.` : ("Lỗi: " + out.error));
+  alert(out.ok ? `Hoàn tất! Đã chấm chi tiết từng câu cho ${out.gradedCount} bài.` : ("Lỗi: " + out.error));
   if (out.ok) await syncAllFromSheet();
 }
-
 document.getElementById("btnBatchGrade").addEventListener("click", () => runGrade(false));
 document.getElementById("btnRegrade").addEventListener("click", () => runGrade(true));
 
 document.getElementById("btnLockAudit").addEventListener("click", async () => {
-  if (!confirm("Khóa sổ AUDITED sẽ chặn mọi chỉnh sửa và chấm lại cho các bài đã chấm. Tiếp tục?")) return;
+  if (!confirm("Khóa sổ AUDITED sẽ chặn sửa/chấm lại. Tiếp tục?")) return;
   const out = await apiPost("lockAudit", {
     khoi: document.getElementById("globalKhoi").value,
     lop: document.getElementById("globalLop").value.trim(),
@@ -992,23 +1523,36 @@ document.getElementById("btnLockAudit").addEventListener("click", async () => {
 });
 
 // ============================================================================
-// 7. MÃ HOÁ HỌC SINH & QUẢN LÝ PHÂN QUYỀN (USERS)
+// 6. MÃ HOÁ HỌC SINH 2 CHIỀU (SHEET <-> WEB + EXCEL) & PHÂN QUYỀN USERS
 // ============================================================================
 function renderStudentsTable() {
-  const bucket = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
-  document.getElementById("lblStuBucket").textContent = bucket;
+  const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
+  document.getElementById("lblStuBucket").textContent = b;
   document.getElementById("studentsBody").innerHTML = STATE.students.map(s => `
     <tr><td><strong>${s.ma_hoa}</strong></td><td>${s.ho_ten}</td><td>${s.sbd}</td><td>${s.khoi}</td><td>${s.lop}</td><td>${s.ghi_chu}</td></tr>
   `).join("");
   document.getElementById("studentCodeList").innerHTML = STATE.students.map(s =>
-    `<option value="${s.ma_hoa}">${s.ma_hoa} — ${s.ho_ten}</option>`
+    `<option value="${s.ma_hoa}">${s.ma_hoa} — ${s.ho_ten} (SBD: ${s.sbd})</option>`
   ).join("");
 }
 
-function genAnonCode(prefix) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return prefix + "-" + Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-}
+document.getElementById("btnSyncSheetEncode").addEventListener("click", async () => {
+  const out = await apiPost("syncEncodeSheetStudents", {
+    khoi: document.getElementById("globalKhoi").value,
+    lop: document.getElementById("globalLop").value.trim()
+  });
+  alert(out.ok ? `Đã đồng bộ từ Sheet! Tự sinh mã đồng nhất cho ${out.encodedCount} học sinh mới.` : ("Lỗi: " + out.error));
+  if (out.ok) await syncAllFromSheet();
+});
+
+document.getElementById("btnLoadStuExcel").addEventListener("click", async () => {
+  const f = document.getElementById("stuExcelFile").files[0];
+  if (!f) { alert("Chọn file Excel/CSV trước."); return; }
+  const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+  const lines = rows.slice(1).filter(r => r && r[0]).map(r => `${String(r[0]).trim()}, ${String(r[1] || "").trim()}, ${String(r[2] || "").trim()}`);
+  document.getElementById("rawStuInput").value = lines.join("\n");
+});
 
 document.getElementById("btnImportStu").addEventListener("click", async () => {
   const khoi = document.getElementById("globalKhoi").value;
@@ -1016,25 +1560,30 @@ document.getElementById("btnImportStu").addEventListener("click", async () => {
   const lines = document.getElementById("rawStuInput").value.split("\n").map(s => s.trim()).filter(Boolean);
   const students = lines.map(line => {
     const [ho_ten = "", sbd = "", ghi_chu = ""] = line.split(",").map(s => s.trim());
-    return { khoi, lop, ma_hoa: genAnonCode(`${khoi}_${lop}`), ho_ten, sbd, ghi_chu };
+    return { khoi, lop, ho_ten, sbd, ghi_chu };
   }).filter(x => x.ho_ten);
+  if (!students.length) { alert("Chưa có dữ liệu học sinh."); return; }
 
-  if (!students.length) { alert("Chưa có dữ liệu học sinh hợp lệ."); return; }
   const out = await apiPost("importStudents", { khoi, lop, students });
-  alert(out.ok ? `Đã lưu ${out.count} học sinh mã hoá vào tab STUDENTS.` : ("Lỗi: " + out.error));
-  if (out.ok) {
-    document.getElementById("rawStuInput").value = "";
-    await syncAllFromSheet();
-  }
+  alert(out.ok ? `Đã mã hoá đồng nhất & lưu ${out.count} HS lên tab STUDENTS.` : ("Lỗi: " + out.error));
+  if (out.ok) { document.getElementById("rawStuInput").value = ""; await syncAllFromSheet(); }
+});
+
+document.getElementById("btnExportStuMap").addEventListener("click", () => {
+  const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(STATE.students.map(s => ({
+    "Mã hoá": s.ma_hoa, "Họ tên": s.ho_ten, "SBD": s.sbd, "Khối": s.khoi, "Lớp": s.lop, "Ghi chú": s.ghi_chu
+  })));
+  XLSX.utils.book_append_sheet(wb, ws, "DanhSach_MaHoa");
+  XLSX.writeFile(wb, `MaHoa_HS_${b}.xlsx`);
 });
 
 function renderUsersTable() {
   document.getElementById("usersBody").innerHTML = STATE.users.map(u => `
     <tr>
-      <td><strong>${u.username}</strong></td>
-      <td>${u.full_name}</td>
-      <td><span class="badge">${u.role}</span></td>
-      <td>${u.assigned_classes || "(Tất cả lớp)"}</td>
+      <td><strong>${u.username}</strong></td><td>${u.full_name}</td>
+      <td><span class="badge">${u.role}</span></td><td>${u.assigned_classes || "(Tất cả lớp)"}</td>
       <td>${u.active ? '<span class="status-ok">Đang mở</span>' : '<span class="status-err">Đã khóa</span>'}</td>
     </tr>
   `).join("");
@@ -1050,15 +1599,9 @@ document.getElementById("btnSaveUser").addEventListener("click", async () => {
     active: document.getElementById("uActive").value === "true"
   });
   alert(out.ok ? "Đã cập nhật tài khoản trên tab USERS!" : ("Lỗi: " + out.error));
-  if (out.ok) {
-    document.getElementById("uPass").value = "";
-    await syncAllFromSheet();
-  }
+  if (out.ok) { document.getElementById("uPass").value = ""; await syncAllFromSheet(); }
 });
 
-// ============================================================================
-// 8. XUẤT FILE CSV (UTF-8 BOM MỞ THẲNG EXCEL)
-// ============================================================================
 function downloadCSV(name, headers, rows) {
   const csv = [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
   const a = document.createElement("a");
@@ -1067,22 +1610,10 @@ function downloadCSV(name, headers, rows) {
   a.click();
 }
 
-document.getElementById("btnExportStuMap").addEventListener("click", () => {
+document.getElementById("btnExportScoresCsv").addEventListener("click", () => {
   const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
-  downloadCSV(`ma_hoa_${b}.csv`, ["MaHoa", "HoTen", "SBD", "Khoi", "Lop", "GhiChu"],
-    STATE.students.map(s => [s.ma_hoa, s.ho_ten, s.sbd, s.khoi, s.lop, s.ghi_chu]));
-});
-
-document.getElementById("btnExportScores").addEventListener("click", () => {
-  const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
-  downloadCSV(`bang_diem_${b}.csv`, ["MaHoa", "HoTen", "SBD", "MaDe", "TrangThai", "DiemMCQ", "DiemDS", "DiemTLN", "TongDiem"],
-    getFilteredResults().map(r => [r.ma_hoa, r.ho_ten, r.sbd, r.ma_de, r.status, r.mcq_score, r.tf_score, r.sa_score, r.total_tn]));
-});
-
-document.getElementById("btnExportAudit").addEventListener("click", () => {
-  const b = `${document.getElementById("globalKhoi").value}_${document.getElementById("globalLop").value.trim()}`;
-  downloadCSV(`tham_tra_tho_${b}.csv`, ["ID", "MaHoa", "MaDe", "MCQ_Tho", "DS_Tho", "TLN_Tho", "TrangThai", "TongDiem", "CoOMR", "CapNhat"],
-    getFilteredResults().map(r => [r.submission_id, r.ma_hoa, r.ma_de, r.raw_mcq_json, r.raw_tf_json, r.raw_sa_json, r.status, r.total_tn, r.scan_ref, r.updated_at]));
+  downloadCSV(`bang_diem_${b}.csv`, ["MaHoa","HoTen","SBD","MaDe","DiemMCQ","DiemDS","DiemTLN","TongDiem","TrangThai"],
+    getFilteredResults().map(r => [r.ma_hoa, r.ho_ten, r.sbd, r.ma_de, r.mcq_score, r.tf_score, r.sa_score, r.total_tn, r.status]));
 });
 
 loadSavedCfg();
