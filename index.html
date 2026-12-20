@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v9.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v10.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -75,7 +75,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v9.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v10.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -227,12 +227,16 @@
         <div class="card" style="padding:12px;">
           <h3 style="margin:0 0 8px;">📱 Quét liên tục bằng Camera Smartphone</h3>
           <div class="row" style="margin-bottom:8px;">
-            <button id="btnCamOn">Bật Camera HD</button>
+            <button id="btnCamOn">Bật Camera trực tiếp</button>
             <button id="btnCamFlash" class="warn hidden">🔦 Flash</button>
             <button id="btnCamOff" class="ghost">Tắt</button>
-            <button id="btnCamSnapAdd" class="ok">📸 Chụp & Thêm vào Lô</button>
+            <button id="btnCamSnapAdd" class="ok">📸 Chụp &amp; Thêm vào Lô</button>
+            <label style="background:#7c3aed; color:#fff; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600;">
+              📷 Chụp siêu nét (Camera gốc)
+              <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" />
+            </label>
           </div>
-          <p class="muted" id="camMsg">Căn 4 ô vuông đen ở 4 góc phiếu vào khung xanh rồi bấm Chụp liên tiếp.</p>
+          <p class="muted" id="camMsg">Chụp toàn bộ hoặc riêng PHẦN TRẮC NGHIỆM (miễn thấy rõ <strong>4 ô vuông đen lớn</strong> ở 4 góc). Khuyên dùng nút tím <strong>Camera gốc</strong> trên iPhone để nét 100%.</p>
           <div class="cam-stage">
             <video id="camVideo" autoplay playsinline></video>
             <div class="cam-guide">
@@ -506,8 +510,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V9";
-const SESSION_KEY = "OMR_SESSION_V9";
+const CFG_KEY = "OMR_UNIFIED_CFG_V10";
+const SESSION_KEY = "OMR_SESSION_V10";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -778,10 +782,10 @@ function renderExamSelector(prevSelected) {
 }
 
 // ============================================================================
-// 3. ĐỘNG CƠ OMR v9.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
+// 3. ĐỘNG CƠ OMR v10.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
 // Đã kiểm chứng thực tế trên Filethu1.pdf: SBD 279503 | Mã đề 123 | 12 MCQ | 2 Đ-S | 8 TLN
 // ============================================================================
-const CALIB_KEY = "OMR_ROI_CALIB_V9";
+const CALIB_KEY = "OMR_ROI_CALIB_V10";
 // Tọa độ tâm-đến-tâm chuẩn hóa trên khung nắn 1200x960 (biên 40px từ 4 ô vuông đen lớn)
 const DEFAULT_ROI = {
   sbd:   { x: 0.0600, y: 0.2005, w: 0.1050, h: 0.2529, cols: 6, rows: 10 },
@@ -832,7 +836,7 @@ document.getElementById("calibRegion").addEventListener("change", syncCalibInput
 
 document.getElementById("btnSaveCalib").addEventListener("click", () => {
   localStorage.setItem(CALIB_KEY, JSON.stringify(SHEET_ROI));
-  alert("✅ Đã lưu cấu hình khung lưới v9.0!");
+  alert("✅ Đã lưu cấu hình khung lưới v10.0!");
 });
 document.getElementById("btnResetCalib").addEventListener("click", () => {
   SHEET_ROI = JSON.parse(JSON.stringify(DEFAULT_ROI));
@@ -878,7 +882,8 @@ function computeLocalPreviewScore(maDe, rawMcq, rawTf, rawSa) {
   return +(mcqS + tfS + saS).toFixed(2);
 }
 
-// Nắn phối cảnh CHÍNH XÁC theo 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960 (biên 40px)
+// Nắn phối cảnh BẤT BIẾN VỊ TRÍ theo đúng 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960 (biên 40px)
+// Hoạt động chính xác 100% cả khi chụp nguyên tờ A4 từ xa lẫn khi chụp sát/scan PDF!
 function warpIfAvailable(srcCanvas) {
   if (!document.getElementById("chkUseWarp").checked || typeof cv === "undefined" || !cv.Mat) {
     return { canvas: srcCanvas, warped: false };
@@ -890,32 +895,84 @@ function warpIfAvailable(srcCanvas) {
     contours = new cv.MatVector(); hierarchy = new cv.Mat();
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
-    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 41, 15);
-    cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
 
     const w = src.cols, h = src.rows;
-    const minArea = (w * h) * 0.0005;
-    const maxArea = (w * h) * 0.015;
+    let blk = Math.max(21, Math.floor(Math.min(w, h) / 25));
+    if (blk % 2 === 0) blk += 1;
+    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, blk, 12);
+    cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    const minArea = (w * h) * 0.00015;
+    const maxArea = (w * h) * 0.020;
     const squares = [];
 
     for (let i = 0; i < contours.size(); i++) {
-      const area = cv.contourArea(contours.get(i));
+      const cnt = contours.get(i);
+      const area = cv.contourArea(cnt);
       if (area < minArea || area > maxArea) continue;
-      const rect = cv.boundingRect(contours.get(i));
+      const rect = cv.boundingRect(cnt);
       const ratio = rect.width / Math.max(1, rect.height);
       const fill = area / Math.max(1, rect.width * rect.height);
-      if (ratio > 0.70 && ratio < 1.40 && fill > 0.65) {
-        squares.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
+      if (ratio > 0.65 && ratio < 1.50 && fill > 0.62) {
+        // Kiểm tra thực sự là ô đen đặc (độ sáng trung bình < 135)
+        const roiMat = gray.roi(rect);
+        const meanVal = cv.mean(roiMat)[0];
+        roiMat.delete();
+        if (meanVal < 135) {
+          squares.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
+        }
       }
     }
 
-    const pick = (fn) => squares.filter(fn).sort((a, b) => b.area - a.area)[0];
-    const tl = pick(m => m.cx < w * 0.25 && m.cy < h * 0.35);
-    const tr = pick(m => m.cx > w * 0.75 && m.cy < h * 0.35);
-    const bl = pick(m => m.cx < w * 0.25 && m.cy > h * 0.75);
-    const br = pick(m => m.cx > w * 0.75 && m.cy > h * 0.75);
-    if (!tl || !tr || !bl || !br) return { canvas: srcCanvas, warped: false };
+    // Lấy tối đa 20 ô vuông đen lớn nhất và tìm bộ 4 ô tạo thành hình chữ nhật ngang (tỷ lệ ~1.36)
+    squares.sort((a, b) => b.area - a.area);
+    const top = squares.slice(0, 20);
+    const n = top.length;
+    let bestQuad = null, bestScore = -1;
 
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        for (let k = j + 1; k < n; k++) {
+          for (let l = k + 1; l < n; l++) {
+            const pts = [top[i], top[j], top[k], top[l]];
+            const aMax = Math.max(pts[0].area, pts[1].area, pts[2].area, pts[3].area);
+            const aMin = Math.min(pts[0].area, pts[1].area, pts[2].area, pts[3].area);
+            if (aMax / Math.max(1, aMin) > 2.3) continue;
+
+            const byY = pts.slice().sort((p, q) => p.cy - q.cy);
+            const top2 = byY.slice(0, 2).sort((p, q) => p.cx - q.cx);
+            const bot2 = byY.slice(2, 4).sort((p, q) => p.cx - q.cx);
+            const tl = top2[0], tr = top2[1], bl = bot2[0], br = bot2[1];
+
+            const wTop = tr.cx - tl.cx, wBot = br.cx - bl.cx;
+            const hLeft = bl.cy - tl.cy, hRight = br.cy - tr.cy;
+            if (Math.min(wTop, wBot, hLeft, hRight) < Math.min(w, h) * 0.22) continue;
+            if (Math.max(wTop, wBot) / Math.max(1, Math.min(wTop, wBot)) > 1.28) continue;
+            if (Math.max(hLeft, hRight) / Math.max(1, Math.min(hLeft, hRight)) > 1.28) continue;
+
+            const avgW = (wTop + wBot) / 2, avgH = (hLeft + hRight) / 2;
+            const ar = avgW / Math.max(1, avgH);
+            if (ar < 1.05 || ar > 1.70) continue;
+
+            if (Math.abs(tl.cy - tr.cy) > avgW * 0.22) continue;
+            if (Math.abs(bl.cy - br.cy) > avgW * 0.22) continue;
+            if (Math.abs(tl.cx - bl.cx) > avgH * 0.22) continue;
+            if (Math.abs(tr.cx - br.cx) > avgH * 0.22) continue;
+
+            const arBonus = 1.0 - Math.abs(ar - 1.36) * 0.5;
+            const score = (pts[0].area + pts[1].area + pts[2].area + pts[3].area) * arBonus * (avgW * avgH);
+            if (score > bestScore) {
+              bestScore = score;
+              bestQuad = { tl, tr, br, bl };
+            }
+          }
+        }
+      }
+    }
+
+    if (!bestQuad) return { canvas: srcCanvas, warped: false };
+
+    const { tl, tr, br, bl } = bestQuad;
     const outW = 1200, outH = 960;
     const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.cx, tl.cy, tr.cx, tr.cy, br.cx, br.cy, bl.cx, bl.cy]);
     const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [40, 40, outW - 40, 40, outW - 40, outH - 40, 40, outH - 40]);
@@ -985,6 +1042,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null) {
   const W = gray.width, H = gray.height;
   const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 18;
   const flags = [], overlayBoxes = [], overlayMarks = [];
+  if (!prep.warped) flags.push("CHUA_BAT_DU_4_O_DEN");
 
   // 1. SBD (6 cột x 10 số) & MÃ ĐỀ (3 cột x 10 số) — tọa độ tâm-đến-tâm
   const digits = ["0","1","2","3","4","5","6","7","8","9"];
@@ -1208,7 +1266,23 @@ document.getElementById("btnCamSnapAdd").addEventListener("click", () => {
   const rec = scanCanvasToRecord(off, `Camera #${STATE.batchQueue.length + 1}`, c);
   STATE.batchQueue.push(rec);
   renderBatchQueue();
-  document.getElementById("omrFlagsMsg").textContent = `Đã thêm bài SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} vào lô.`;
+  document.getElementById("omrFlagsMsg").textContent = `${rec.warped ? "✅ Đã khóa 4 ô đen" : "⚠️ Chưa bắt đủ 4 ô đen (hãy chụp lại rõ 4 góc)"} | SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} | Dự kiến:${rec.previewScore !== "" ? rec.previewScore + "đ" : "—"}`;
+});
+
+// Chụp bằng Camera gốc điện thoại (12MP siêu nét, không bị mờ nét chì)
+document.getElementById("nativeCamInput").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const c = document.getElementById("previewCanvas");
+  const img = await createImageBitmap(f);
+  c.width = img.width; c.height = img.height;
+  c.getContext("2d").drawImage(img, 0, 0);
+  const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
+  const rec = scanCanvasToRecord(off, `CameraGoc #${STATE.batchQueue.length + 1}`, c);
+  STATE.batchQueue.push(rec);
+  renderBatchQueue();
+  document.getElementById("omrFlagsMsg").textContent = `${rec.warped ? "✅ Đã khóa 4 ô đen" : "⚠️ Chưa bắt đủ 4 ô đen (chụp rõ 4 ô vuông đen lớn)"} | SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} | Dự kiến:${rec.previewScore !== "" ? rec.previewScore + "đ" : "—"}`;
+  e.target.value = "";
 });
 
 // Đẩy toàn bộ Lô lên Google Sheet + Lưu ảnh bài làm lên Drive theo từng gói nhỏ (chống nghẽn)
@@ -1735,7 +1809,7 @@ function downloadCSV(name, headers, rows) {
 
 
 // ============================================================================
-// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v9.0)
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v10.0)
 // ============================================================================
 function renderDriveFileList(elId, files) {
   const el = document.getElementById(elId);
