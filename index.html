@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v12.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v13.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -75,7 +75,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v12.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v13.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -179,7 +179,7 @@
             <label class="muted"><input type="checkbox" id="chkUseWarp" checked /> Tự nắn 4 góc đen (OpenCV)</label>
             <label class="muted"><input type="checkbox" id="chkShowGrid" checked /> Hiện lưới &amp; vòng tròn kiểm tra</label>
             <label class="muted">Độ nhạy bút chì (thấp=nhạy hơn):
-              <input id="pencilDelta" type="number" step="2" value="18" min="6" max="60" style="width:62px;" title="Độ chênh lệch độ tối giữa ô tô chì và ô trống cùng hàng (mặc định 18)" />
+              <input id="pencilDelta" type="number" step="2" value="12" min="5" max="60" style="width:62px;" title="Độ chênh lệch độ tối giữa ô tô chì và ô trống cùng hàng (mặc định 18)" />
             </label>
             <button id="btnToggleCalib" class="ghost sm">🎯 Hiệu chỉnh khung lưới phiếu</button>
             <button id="btnReScanPreview" class="sec sm">🔄 Quét lại ảnh đang xem</button>
@@ -515,8 +515,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V12";
-const SESSION_KEY = "OMR_SESSION_V12";
+const CFG_KEY = "OMR_UNIFIED_CFG_V13";
+const SESSION_KEY = "OMR_SESSION_V13";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -787,10 +787,10 @@ function renderExamSelector(prevSelected) {
 }
 
 // ============================================================================
-// 3. ĐỘNG CƠ OMR v12.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
+// 3. ĐỘNG CƠ OMR v13.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
 // Đã kiểm chứng thực tế trên Filethu1.pdf: SBD 279503 | Mã đề 123 | 12 MCQ | 2 Đ-S | 8 TLN
 // ============================================================================
-const CALIB_KEY = "OMR_ROI_CALIB_V12";
+const CALIB_KEY = "OMR_ROI_CALIB_V13";
 // Tọa độ tâm-đến-tâm chuẩn hóa trên khung nắn 1200x960 (biên 40px từ 4 ô vuông đen lớn)
 const DEFAULT_ROI = {
   sbd:   { x: 0.0600, y: 0.2005, w: 0.1050, h: 0.2529, cols: 6, rows: 10 },
@@ -841,7 +841,7 @@ document.getElementById("calibRegion").addEventListener("change", syncCalibInput
 
 document.getElementById("btnSaveCalib").addEventListener("click", () => {
   localStorage.setItem(CALIB_KEY, JSON.stringify(SHEET_ROI));
-  alert("✅ Đã lưu cấu hình khung lưới v12.0!");
+  alert("✅ Đã lưu cấu hình khung lưới v13.0!");
 });
 document.getElementById("btnResetCalib").addEventListener("click", () => {
   SHEET_ROI = JSON.parse(JSON.stringify(DEFAULT_ROI));
@@ -887,7 +887,7 @@ function computeLocalPreviewScore(maDe, rawMcq, rawTf, rawSa) {
   return +(mcqS + tfS + saS).toFixed(2);
 }
 
-// Nắn phối cảnh v12.0 — CHỐNG TRÀN RAM TRÊN IPHONE/SMARTPHONE (Tự nén về 1600px trước khi chạy OpenCV)
+// Nắn phối cảnh v13.0 — CHỐNG TRÀN RAM TRÊN IPHONE/SMARTPHONE (Tự nén về 1600px trước khi chạy OpenCV)
 // Quét 2 lượt (Adaptive + Otsu) để bắt chuẩn 100% 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960
 function downscaleCanvas(srcCanvas, maxDim = 1600) {
   const w = srcCanvas.width, h = srcCanvas.height;
@@ -952,14 +952,15 @@ function findBest4SquaresFromBinary(threshMat, grayMat, w, h) {
 
             const avgW = (wTop + wBot) / 2, avgH = (hLeft + hRight) / 2;
             const ar = avgW / Math.max(1, avgH);
-            if (ar < 1.00 || ar > 1.75) continue;
+            // Phiếu A4 thực tế có tỷ lệ khung 4 ô vuông đen lớn khoảng 1.30 -> 2.35
+            if (ar < 1.05 || ar > 2.45) continue;
 
-            if (Math.abs(tl.cy - tr.cy) > avgW * 0.25) continue;
-            if (Math.abs(bl.cy - br.cy) > avgW * 0.25) continue;
-            if (Math.abs(tl.cx - bl.cx) > avgH * 0.25) continue;
-            if (Math.abs(tr.cx - br.cx) > avgH * 0.25) continue;
+            if (Math.abs(tl.cy - tr.cy) > avgW * 0.28) continue;
+            if (Math.abs(bl.cy - br.cy) > avgW * 0.28) continue;
+            if (Math.abs(tl.cx - bl.cx) > avgH * 0.28) continue;
+            if (Math.abs(tr.cx - br.cx) > avgH * 0.28) continue;
 
-            const arBonus = 1.0 - Math.abs(ar - 1.36) * 0.45;
+            const arBonus = 1.0 - Math.min(0.6, Math.abs(ar - 1.65) * 0.25);
             const score = (pts[0].area + pts[1].area + pts[2].area + pts[3].area) * arBonus * (avgW * avgH);
             if (score > bestScore) {
               bestScore = score;
@@ -1033,11 +1034,29 @@ function toPencilGray(srcCanvas) {
   ctx.drawImage(srcCanvas, 0, 0);
   const img = ctx.getImageData(0, 0, out.width, out.height);
   const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
+  const hist = new Int32Array(256);
+  const vals = new Uint8Array(d.length / 4);
+
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     const isRedPink = (r - g > 28) && (r - b > 18) && (r > 125);
     const v = isRedPink ? 255 : Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-    d[i] = d[i + 1] = d[i + 2] = v;
+    vals[p] = v;
+    hist[v]++;
+  }
+
+  // Kéo dãn tương phản (2% tối -> 0, 92% sáng -> 255) để nét bút chì nhạt nổi bật hẳn lên
+  const total = vals.length;
+  let acc = 0, low = 0, high = 255;
+  for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.02) { low = i; break; } }
+  acc = 0;
+  for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.08) { high = i; break; } }
+  const span = Math.max(20, high - low);
+
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    let nv = Math.round(((vals[p] - low) * 255) / span);
+    if (nv < 0) nv = 0; else if (nv > 255) nv = 255;
+    d[i] = d[i + 1] = d[i + 2] = nv;
   }
   ctx.putImageData(img, 0, 0);
   return out;
@@ -1070,7 +1089,7 @@ function pickMarkAdaptive(darknessList, labels, minDelta = 18) {
 }
 
 /**
- * BƯỚC 2 (v12.0): TÌM CÁC Ô VUÔNG ĐEN NHỎ BÊN TRONG KHUNG 1200x960
+ * BƯỚC 2 (v13.0): TÌM CÁC Ô VUÔNG ĐEN NHỎ BÊN TRONG KHUNG 1200x960
  * Dùng 4 ô vuông nhỏ bao quanh từng phân khu (SBD, Mã đề, MCQ 1-12, Câu 13, Câu 14, 8 ô TLN)
  * để khóa khít từng vùng quét cục bộ, triệt tiêu hoàn toàn sai lệch do giấy cong hoặc nghiêng.
  */
@@ -1134,7 +1153,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
   const gray = toPencilGray(prep.canvas);
   const ctx = gray.getContext("2d");
   const W = gray.width, H = gray.height;
-  const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 18;
+  const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 12;
   const flags = [], overlayBoxes = [], overlayMarks = [];
   if (!prep.warped) flags.push("CHUA_BAT_DU_4_O_DEN");
 
@@ -1224,7 +1243,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
       const pF = bilerp(tl, tr, br, bl, 0.748, v);
       const dT = measureDarkAtCenter(ctx, pT.x, pT.y, 5);
       const dF = measureDarkAtCenter(ctx, pF.x, pF.y, 5);
-      if (Math.abs(dT - dF) >= Math.max(14, minDelta * 0.85)) {
+      if (Math.abs(dT - dF) >= Math.max(9, minDelta * 0.75)) {
         const isTrue = dT > dF;
         ans += isTrue ? "Đ" : "S";
         overlayMarks.push({ x: isTrue ? pT.x : pF.x, y: isTrue ? pT.y : pF.y, r: 9, ok: true });
@@ -1260,7 +1279,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
         return measureDarkAtCenter(ctx, pt.x, pt.y, 4);
       });
       const lbls = validRows.map(r => saLabels[r]);
-      const p = pickMarkAdaptive(darks, lbls, Math.max(20, minDelta + 4));
+      const p = pickMarkAdaptive(darks, lbls, Math.max(14, minDelta + 2));
       if (p.idx >= 0) {
         const realRow = validRows[p.idx];
         const pt = bilerp(bTL, bTR, bBR, bBL, u, 0.264 + realRow * 0.0564);
@@ -2053,7 +2072,7 @@ function downloadCSV(name, headers, rows) {
 
 
 // ============================================================================
-// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v12.0)
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v13.0)
 // ============================================================================
 function renderDriveFileList(elId, files) {
   const el = document.getElementById(elId);
