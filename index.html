@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v4.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v5.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -75,7 +75,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v4.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v5.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -152,6 +152,7 @@
         <button class="tab-btn admin-only" data-tab="tabShuffle">📄 3. Nhập Đề .DOCX & Trộn 4–6 Mã</button>
         <button class="tab-btn admin-only" data-tab="tabStudents">🪪 4. Mã Hoá HS (2 Chiều Sheet ↔ Web)</button>
         <button class="tab-btn super-only" data-tab="tabUsers">🔐 5. Phân Quyền Tài Khoản</button>
+        <button class="tab-btn admin-only" data-tab="tabDrive">📁 6. Kho Drive &amp; Biểu Mẫu</button>
       </div>
     </div>
 
@@ -162,9 +163,14 @@
           <h2 style="margin:0;">1. Quét Đồng Loạt Nhiều Bài — Tự Nhận Diện SBD, Mã Hoá & Mã Đề</h2>
           <div class="muted">Không cần chọn mã đề trước. Quét lộn xộn nhiều lớp/nhiều mã đề, hệ thống tự khớp SBD → Họ tên → Lớp và chấm đúng mã đề.</div>
         </div>
-        <label class="badge ok" style="cursor:pointer;">
-          <input type="checkbox" id="chkAutoGradeOnPush" checked /> Tự chấm điểm ngay khi đẩy lô lên Sheet
-        </label>
+        <div class="row">
+          <label class="badge" style="cursor:pointer;">
+            <input type="checkbox" id="chkSaveImgDrive" checked /> ☁️ Lưu ảnh bài làm lên Drive
+          </label>
+          <label class="badge ok" style="cursor:pointer;">
+            <input type="checkbox" id="chkAutoGradeOnPush" checked /> Tự chấm điểm ngay khi đẩy lô
+          </label>
+        </div>
       </div>
 
       <div class="row" style="margin-bottom:10px;">
@@ -248,6 +254,7 @@
             <button id="btnExportClassXlsx" class="ok sm">⬇ Excel (.xlsx) Đang hiển thị</button>
             <button id="btnLoadKhoiSummary" class="sec sm">🏫 Tổng kết toàn Khối</button>
             <button id="btnExportKhoiXlsx" class="sec sm">⬇ Excel (.xlsx) Toàn Khối</button>
+            <button id="btnExportDriveReport" class="warn sm">☁️ Lưu tổng kết vào Drive</button>
           </div>
           <div id="khoiSummaryBox" class="muted" style="margin-top:8px;">Bấm "Tổng kết toàn Khối" để xem thống kê từng lớp trong khối.</div>
         </div>
@@ -324,6 +331,7 @@
         <button id="btnShuffle">🔀 Trộn mã đề</button>
         <button id="btnSaveExam" class="ok">💾 Lưu ma trận lên Sheet</button>
         <button id="btnExportWordVariants" class="sec">📝 Xuất Word (.doc — Mỗi mã đề 1 trang)</button>
+        <button id="btnSaveExamDrive" class="warn">☁️ Lưu đề &amp; đáp án vào Drive</button>
         <button id="btnExportKeys" class="ghost">⬇ Bảng đáp án (CSV)</button>
       </div>
 
@@ -380,6 +388,54 @@
         </table>
       </div>
     </div>
+
+    <!-- TAB 6: KHO GOOGLE DRIVE & BIỂU MẪU CHUẨN (ADMIN) -->
+    <div class="card tab-panel hidden" id="tabDrive">
+      <div class="row between" style="margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">6. Kho Quản Lý Google Drive Tập Trung (<span id="lblDriveRootName">Chưa kết nối</span>)</h2>
+          <div class="muted">Tự động dùng đúng thư mục Drive đang chứa file Google Sheet của bạn để quản lý Đề mẫu, Đề trộn, Ảnh scan bài làm &amp; Kết quả.</div>
+        </div>
+        <div class="row">
+          <button id="btnInitDrive" class="ok">⚡ Khởi tạo / Đồng bộ 4 thư mục Drive</button>
+          <a id="linkDriveRoot" href="#" target="_blank" class="hidden" style="font-weight:700; color:#1d4ed8; text-decoration:none; padding:6px 10px; background:#dbeafe; border-radius:8px;">📂 Mở thư mục gốc trên Drive ↗</a>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="stat-box">
+          <div class="row between">
+            <strong>📄 01_FORM_DE_MAU (Form đề mẫu chuẩn)</strong>
+            <a id="linkDriveTemplates" href="#" target="_blank" class="muted">Mở thư mục ↗</a>
+          </div>
+          <div id="driveTemplatesList" class="muted" style="margin-top:8px;">Bấm "Khởi tạo / Đồng bộ 4 thư mục Drive" để tải danh sách.</div>
+        </div>
+
+        <div class="stat-box">
+          <div class="row between">
+            <strong>🔀 02_DE_TRON_VA_DAP_AN (Đề đã trộn &amp; Đáp án)</strong>
+            <a id="linkDriveExams" href="#" target="_blank" class="muted">Mở thư mục ↗</a>
+          </div>
+          <div id="driveExamsList" class="muted" style="margin-top:8px;">Lưu tự động khi bấm "Lưu đề &amp; đáp án vào Drive" ở Tab 3.</div>
+        </div>
+
+        <div class="stat-box">
+          <div class="row between">
+            <strong>🖼️ 03_ANH_SCAN_BAI_LAM (Ảnh bài làm học sinh)</strong>
+            <a id="linkDriveScans" href="#" target="_blank" class="muted">Mở thư mục ↗</a>
+          </div>
+          <p class="muted" style="margin:8px 0 0;">Tự động phân loại theo <code>Mã_Kỳ_Thi / Khối_Lớp / MãHoá_MãĐề.jpg</code> và gắn link xem lại trực tiếp ở Tab 2.</p>
+        </div>
+
+        <div class="stat-box">
+          <div class="row between">
+            <strong>📊 04_KET_QUA_TONG_KET (Báo cáo &amp; Bảng điểm)</strong>
+            <a id="linkDriveResults" href="#" target="_blank" class="muted">Mở thư mục ↗</a>
+          </div>
+          <div id="driveResultsList" class="muted" style="margin-top:8px;">Lưu tự động khi bấm "Lưu tổng kết vào Drive" ở Tab 2.</div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -409,8 +465,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V4";
-const SESSION_KEY = "OMR_SESSION_V4";
+const CFG_KEY = "OMR_UNIFIED_CFG_V5";
+const SESSION_KEY = "OMR_SESSION_V5";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -834,9 +890,18 @@ function scanCanvasToRecord(srcCanvas, sourceLabel) {
   const norm = (x) => String(x || "").trim().replace(/^0+/, "");
   const matched = sbd ? STATE.gradeRoster.find(st => norm(st.sbd) === norm(sbd)) : null;
 
+  // Tạo bản nén JPEG (rộng tối đa 900px) để lưu trữ ảnh bài làm lên Google Drive nhanh & nhẹ
+  const thumbC = document.createElement("canvas");
+  const scale = Math.min(1, 900 / Math.max(1, prep.canvas.width));
+  thumbC.width = Math.round(prep.canvas.width * scale);
+  thumbC.height = Math.round(prep.canvas.height * scale);
+  thumbC.getContext("2d").drawImage(prep.canvas, 0, 0, thumbC.width, thumbC.height);
+  const imageBase64 = thumbC.toDataURL("image/jpeg", 0.65);
+
   return {
     source: sourceLabel,
     sbd: sbd,
+    imageBase64,
     maHoa: matched ? matched.ma_hoa : sbd,
     hoTen: matched ? matched.ho_ten : "[Chưa khớp SBD]",
     khoi: matched ? matched.khoi : document.getElementById("globalKhoi").value,
@@ -948,28 +1013,52 @@ document.getElementById("btnCamSnapAdd").addEventListener("click", () => {
   document.getElementById("omrFlagsMsg").textContent = `Đã thêm bài SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} vào lô.`;
 });
 
-// Đẩy toàn bộ Lô lên Google Sheet (tự định tuyến Khối/Lớp & tự chấm)
+// Đẩy toàn bộ Lô lên Google Sheet + Lưu ảnh bài làm lên Drive theo từng gói nhỏ (chống nghẽn)
 document.getElementById("btnPushBatchToSheet").addEventListener("click", async () => {
   if (!STATE.batchQueue.length) { alert("Lô chờ đang trống."); return; }
   const btn = document.getElementById("btnPushBatchToSheet");
-  btn.disabled = true; btn.textContent = "Đang đồng bộ & phân loại...";
-  const out = await apiPost("queueScanBatch", {
-    examId: document.getElementById("globalExamSel").value,
-    khoi: document.getElementById("globalKhoi").value,
-    lop: document.getElementById("globalLopSel").value === "ALL" ? (STATE.classesInKhoi[0] || "CHUA_PHAN_LOP") : document.getElementById("globalLopSel").value,
-    autoGrade: document.getElementById("chkAutoGradeOnPush").checked,
-    items: STATE.batchQueue.map(it => ({
-      khoi: it.khoi, lop: it.lop, maHoa: it.maHoa, sbd: it.sbd, maDe: it.maDe,
-      rawMcq: it.rawMcq, rawTf: it.rawTf, rawSa: it.rawSa,
-      nguon: it.source, scanRef: JSON.stringify({ warped: it.warped, flags: it.flags })
-    }))
-  });
-  btn.disabled = false; btn.textContent = "🚀 Đẩy toàn bộ Lô lên Sheet (Tự phân loại & Chấm)";
-  if (!out.ok) { alert("Lỗi: " + out.error); return; }
-  alert(`✅ Hoàn tất!\n• Đã lưu: ${out.saved} bài\n• Tự khớp danh sách HS: ${out.matched} bài\n• Đã tự chấm ngay: ${out.graded} bài\n• Phân loại vào các lớp: ${(out.routedClasses || []).join(", ")}`);
-  STATE.batchQueue = [];
-  renderBatchQueue();
-  await syncAllFromSheet();
+  const saveImg = document.getElementById("chkSaveImgDrive").checked;
+  const chunkSize = saveImg ? 3 : 20;
+  const total = STATE.batchQueue.length;
+  let totalSaved = 0, totalMatched = 0, totalGraded = 0;
+  const routedSet = new Set();
+  const allErrors = [];
+
+  btn.disabled = true;
+  for (let i = 0; i < total; i += chunkSize) {
+    const slice = STATE.batchQueue.slice(i, i + chunkSize);
+    btn.textContent = `Đang đồng bộ ${Math.min(i + chunkSize, total)}/${total} bài${saveImg ? " (+Lưu ảnh Drive)" : ""}...`;
+    const out = await apiPost("queueScanBatch", {
+      examId: document.getElementById("globalExamSel").value,
+      khoi: document.getElementById("globalKhoi").value,
+      lop: document.getElementById("globalLopSel").value === "ALL" ? (STATE.classesInKhoi[0] || "CHUA_PHAN_LOP") : document.getElementById("globalLopSel").value,
+      autoGrade: document.getElementById("chkAutoGradeOnPush").checked,
+      items: slice.map(it => ({
+        khoi: it.khoi, lop: it.lop, maHoa: it.maHoa, sbd: it.sbd, maDe: it.maDe,
+        rawMcq: it.rawMcq, rawTf: it.rawTf, rawSa: it.rawSa,
+        imageBase64: saveImg ? (it.imageBase64 || "") : "",
+        nguon: it.source, scanRef: JSON.stringify({ warped: it.warped, flags: it.flags })
+      }))
+    });
+    if (!out.ok) {
+      allErrors.push(out.error);
+      break;
+    }
+    totalSaved += out.saved || 0;
+    totalMatched += out.matched || 0;
+    totalGraded += out.graded || 0;
+    (out.routedClasses || []).forEach(c => routedSet.add(c));
+    (out.errors || []).forEach(e => allErrors.push(e));
+  }
+
+  btn.disabled = false;
+  btn.textContent = "🚀 Đẩy toàn bộ Lô lên Sheet (Tự phân loại & Chấm)";
+  alert(`✅ Hoàn tất!\n• Đã lưu: ${totalSaved}/${total} bài\n• Tự khớp danh sách HS: ${totalMatched} bài\n• Đã tự chấm ngay: ${totalGraded} bài\n• Phân loại vào các lớp: ${Array.from(routedSet).join(", ")}${allErrors.length ? "\n• Cảnh báo: " + allErrors.slice(0, 3).join("; ") : ""}`);
+  if (totalSaved > 0) {
+    STATE.batchQueue = [];
+    renderBatchQueue();
+    await syncAllFromSheet();
+  }
 });
 
 // ============================================================================
@@ -1122,13 +1211,9 @@ document.getElementById("btnSaveExam").addEventListener("click", async () => {
   if (out.ok) await syncAllFromSheet(null, examId);
 });
 
-// XUẤT WORD CHUẨN: MỖI MÃ ĐỀ NẰM TRỌN 1 TRANG (KHÔNG NGẮT TRANG GIỮA CÁC CÂU)
-document.getElementById("btnExportWordVariants").addEventListener("click", () => {
-  const built = STATE.localVariants.variants ? STATE.localVariants : buildVariants();
-  if (!built) return;
+function buildWordHtmlString(built) {
   const title = document.getElementById("shExamTitle").value.trim();
   const letters = ["A","B","C","D"], abcd = ["a","b","c","d"];
-
   const pagesHtml = Object.entries(built.variants).map(([code, v], idx) => `
     ${idx > 0 ? `<br clear="all" style="page-break-before:always; mso-break-type:page-break;" />` : ""}
     <div class="exam-page">
@@ -1151,7 +1236,7 @@ document.getElementById("btnExportWordVariants").addEventListener("click", () =>
     </div>
   `).join("");
 
-  const fullHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
     <head><meta charset="utf-8"><style>
       @page WordSection1 { size: 21cm 29.7cm; margin: 1.2cm 1.5cm 1.2cm 1.5cm; }
       div.WordSection1 { page: WordSection1; }
@@ -1164,11 +1249,27 @@ document.getElementById("btnExportWordVariants").addEventListener("click", () =>
       .opt { margin-left: 12pt; margin-bottom: 3pt; }
     </style></head>
     <body><div class="WordSection1">${pagesHtml}</div></body></html>`;
+}
 
+document.getElementById("btnExportWordVariants").addEventListener("click", () => {
+  const built = STATE.localVariants.variants ? STATE.localVariants : buildVariants();
+  if (!built) return;
+  const fullHtml = buildWordHtmlString(built);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + fullHtml], { type: "application/msword" }));
   a.download = `Bo_De_Tron_${document.getElementById("shExamId").value.trim()}.doc`;
   a.click();
+});
+
+document.getElementById("btnSaveExamDrive").addEventListener("click", async () => {
+  const built = STATE.localVariants.variants ? STATE.localVariants : buildVariants();
+  if (!built) return;
+  const examId = document.getElementById("shExamId").value.trim();
+  const wordHtml = buildWordHtmlString(built);
+  const keysCsv = [["MaDe","MCQ","DungSai","TLN"], ...Object.entries(built.keysJson).map(([c,k]) => [c, k.mcq.join("|"), k.tf.join("|"), k.sa.join("|")])].map(r => r.join(",")).join("\n");
+  const out = await apiPost("saveExamToDrive", { examId, wordHtml, keysCsv });
+  if (!out.ok) { alert("Lỗi lưu Drive: " + out.error); return; }
+  alert(`✅ Đã lưu bộ đề & đáp án vào thư mục 02_DE_TRON_VA_DAP_AN/${examId} trên Google Drive!`);
 });
 
 document.getElementById("btnExportKeys").addEventListener("click", () => {
@@ -1210,6 +1311,7 @@ function renderResultsTable() {
       <td class="muted">${flags}</td>
       <td>
         <button class="ghost sm" onclick="openDetailModal('${r.submission_id}')">Chi tiết</button>
+        ${r.scan_image_url ? `<a href="${r.scan_image_url}" target="_blank" style="text-decoration:none; padding:4px 7px; background:#dbeafe; color:#1e40af; border-radius:6px; font-size:12px; font-weight:600;">🖼️ Ảnh</a>` : ""}
         ${isAdmin && r.status !== "AUDITED" ? `<button class="ghost sm" onclick="openEditModal('${r.submission_id}')">Sửa</button>` : ""}
       </td>
     </tr>`;
@@ -1225,6 +1327,7 @@ window.showDetailObject = function(r) {
   document.getElementById("detailHeader").innerHTML = `
     <strong>${r.ho_ten}</strong> (SBD: <strong>${r.sbd || "—"}</strong> • Mã hoá: <strong>${r.ma_hoa}</strong>) — Lớp <strong>${r.khoi}_${r.lop}</strong> • Mã đề: <strong>${r.ma_de}</strong><br/>
     MCQ: <strong>${r.mcq_score}</strong> | Đ-S: <strong>${r.tf_score}</strong> | TLN: <strong>${r.sa_score}</strong> → <strong>Tổng: ${r.total_tn}</strong> (${r.status})
+    ${r.scan_image_url ? `<div style="margin-top:6px;"><a href="${r.scan_image_url}" target="_blank" style="font-weight:700; color:#1d4ed8;">🖼️ Mở ảnh phiếu làm bài gốc trên Google Drive ↗</a></div>` : ""}
   `;
   let det = {}; try { det = JSON.parse(r.detail_json || "{}"); } catch (_) {}
   if (!det.mcq && !det.tf && !det.sa) {
@@ -1410,6 +1513,61 @@ function downloadCSV(name, headers, rows) {
   const csv = [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" })); a.download = name; a.click();
 }
+
+
+// ============================================================================
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v5.0)
+// ============================================================================
+function renderDriveFileList(elId, files) {
+  const el = document.getElementById(elId);
+  if (!files || !files.length) { el.innerHTML = '<span class="muted">Chưa có tệp nào trong thư mục này.</span>'; return; }
+  el.innerHTML = files.map(f => `
+    <div class="row between" style="padding:4px 0; border-bottom:1px dashed #cbd5e1;">
+      <a href="${f.url}" target="_blank" style="font-weight:600; color:#1d4ed8; text-decoration:none;">📄 ${f.name}</a>
+      <span class="muted">${f.sizeKB} KB • ${f.updated}</span>
+    </div>
+  `).join("");
+}
+
+function renderDriveWorkspace(out) {
+  if (!out || !out.ok || !out.folders) return;
+  document.getElementById("lblDriveRootName").textContent = out.rootName;
+  const rLink = document.getElementById("linkDriveRoot");
+  rLink.href = out.folders.root.url; rLink.classList.remove("hidden");
+  document.getElementById("linkDriveTemplates").href = out.folders.templates.url;
+  document.getElementById("linkDriveExams").href = out.folders.exams.url;
+  document.getElementById("linkDriveScans").href = out.folders.scans.url;
+  document.getElementById("linkDriveResults").href = out.folders.results.url;
+  renderDriveFileList("driveTemplatesList", out.folders.templates.files);
+  renderDriveFileList("driveExamsList", out.folders.exams.files);
+  renderDriveFileList("driveResultsList", out.folders.results.files);
+}
+
+document.getElementById("btnInitDrive").addEventListener("click", async () => {
+  const btn = document.getElementById("btnInitDrive");
+  btn.disabled = true; btn.textContent = "Đang đồng bộ thư mục Drive...";
+  const out = await apiPost("initDriveWorkspace", {});
+  btn.disabled = false; btn.textContent = "⚡ Khởi tạo / Đồng bộ 4 thư mục Drive";
+  if (!out.ok) { alert("Lỗi Drive: " + out.error); return; }
+  renderDriveWorkspace(out);
+  alert(`✅ Đã kết nối thư mục gốc "${out.rootName}" và tạo đủ 4 thư mục con trên Google Drive!`);
+});
+
+document.getElementById("btnExportDriveReport").addEventListener("click", async () => {
+  const out = await apiPost("exportReportToDrive", {
+    examId: document.getElementById("globalExamSel").value,
+    khoi: document.getElementById("globalKhoi").value,
+    lop: document.getElementById("globalLopSel").value
+  });
+  if (!out.ok) { alert("Lỗi lưu báo cáo Drive: " + out.error); return; }
+  alert(`✅ Đã lưu báo cáo "${out.filename}" (${out.count} bài) vào thư mục 04_KET_QUA_TONG_KET trên Google Drive!`);
+});
+
+// Tự tải thông tin Kho Drive khi bấm vào Tab 6
+document.querySelector('.tab-btn[data-tab="tabDrive"]').addEventListener("click", async () => {
+  const out = await apiPost("getDriveWorkspace", {});
+  if (out.ok) renderDriveWorkspace(out);
+});
 
 buildVariants();
 tryRestoreSession();
