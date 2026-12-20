@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v15.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v16.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -74,7 +74,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v15.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v16.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -178,7 +178,7 @@
             <label class="muted"><input type="checkbox" id="chkUseWarp" checked /> Tự nắn 4 góc đen (OpenCV)</label>
             <label class="muted"><input type="checkbox" id="chkShowGrid" checked /> Hiện lưới &amp; vòng tròn kiểm tra</label>
             <label class="muted">Độ nhạy bút chì (thấp=nhạy hơn):
-              <input id="pencilDelta" type="number" step="2" value="12" min="5" max="60" style="width:62px;" title="Độ chênh lệch độ tối giữa ô tô chì và ô trống cùng hàng (mặc định 18)" />
+              <input id="pencilDelta" type="number" step="2" value="15" min="5" max="60" style="width:62px;" title="Độ chênh lệch độ tối giữa ô tô chì và ô trống cùng hàng (mặc định 18)" />
             </label>
             <button id="btnToggleCalib" class="ghost sm">🎯 Hiệu chỉnh khung lưới phiếu</button>
             <button id="btnReScanPreview" class="sec sm">🔄 Quét lại ảnh đang xem</button>
@@ -539,8 +539,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V15";
-const SESSION_KEY = "OMR_SESSION_V15";
+const CFG_KEY = "OMR_UNIFIED_CFG_V16";
+const SESSION_KEY = "OMR_SESSION_V16";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -581,7 +581,7 @@ const STATE = {
 
 document.getElementById("examJson").value = JSON.stringify(SAMPLE_EXAM, null, 2);
 
-// Pure-JS OMR Engine v15.0 sẵn sàng tức thì (không phụ thuộc OpenCV WASM)
+// Pure-JS OMR Engine v16.0 sẵn sàng tức thì (không phụ thuộc OpenCV WASM)
 
 // ============================================================================
 // 1. GIỮ PHIÊN KHI F5 & ĐĂNG NHẬP
@@ -805,10 +805,10 @@ function renderExamSelector(prevSelected) {
 }
 
 // ============================================================================
-// 3. ĐỘNG CƠ OMR v15.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
+// 3. ĐỘNG CƠ OMR v16.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
 // Đã kiểm chứng thực tế trên Filethu1.pdf: SBD 279503 | Mã đề 123 | 12 MCQ | 2 Đ-S | 8 TLN
 // ============================================================================
-const CALIB_KEY = "OMR_ROI_CALIB_V15";
+const CALIB_KEY = "OMR_ROI_CALIB_V16";
 // Tọa độ tâm-đến-tâm chuẩn hóa trên khung nắn 1200x960 (biên 40px từ 4 ô vuông đen lớn)
 const DEFAULT_ROI = {
   sbd:   { x: 0.0600, y: 0.2005, w: 0.1050, h: 0.2529, cols: 6, rows: 10 },
@@ -859,7 +859,7 @@ document.getElementById("calibRegion").addEventListener("change", syncCalibInput
 
 document.getElementById("btnSaveCalib").addEventListener("click", () => {
   localStorage.setItem(CALIB_KEY, JSON.stringify(SHEET_ROI));
-  alert("✅ Đã lưu cấu hình khung lưới v15.0!");
+  alert("✅ Đã lưu cấu hình khung lưới v16.0!");
 });
 document.getElementById("btnResetCalib").addEventListener("click", () => {
   SHEET_ROI = JSON.parse(JSON.stringify(DEFAULT_ROI));
@@ -906,7 +906,7 @@ function computeLocalPreviewScore(maDe, rawMcq, rawTf, rawSa) {
 }
 
 // ============================================================================
-// ĐỘNG CƠ TÌM 4 Ô VUÔNG ĐEN LỚN & NẮN PHỐI CẢNH 100% PURE-JS (v15.0)
+// ĐỘNG CƠ TÌM 4 Ô VUÔNG ĐEN LỚN & NẮN PHỐI CẢNH 100% PURE-JS (v16.0)
 // Không dùng OpenCV.js -> Chạy tức thì (<30ms) trên mọi iPhone/Android, KHÔNG tràn RAM!
 // Hỗ trợ cả chụp dọc, chụp ngang (tự xoay), chụp xa nguyên tờ A4 và chụp sát.
 // ============================================================================
@@ -1196,22 +1196,47 @@ function measureDarkAtCenter(ctx, cx, cy, rad = 5) {
   return sumDark / Math.max(1, count);
 }
 
-function pickMarkAdaptive(darknessList, labels, minDelta = 18) {
+/**
+ * BẮT LỖI TÔ BÚT CHÌ & LOẠI TRỪ NGHIÊM NGẶT KHI TÔ >= 2 ĐÁP ÁN (v16.0):
+ * - So sánh từng ô với nền trắng cục bộ (trung bình nửa sáng nhất của chính hàng/cột đó).
+ * - Nếu có >= 2 ô cùng vượt ngưỡng tô bút chì (minDelta) -> BẮT LỖI MULTI_MARK,
+ *   trả về val: "X" (LOẠI TRỪ 0 ĐIỂM ngay cả khi có đáp án đúng trong đó) và khoanh ĐỎ tất cả các ô bị tô!
+ */
+function pickMarkAdaptive(darknessList, labels, minDelta = 15) {
   const ranked = darknessList.map((v, i) => ({ v, l: labels[i], idx: i })).sort((a, b) => b.v - a.v);
-  if (!ranked.length) return { val: "", idx: -1, flag: "BLANK" };
+  if (!ranked.length) return { val: "", idx: -1, multiIdxs: [], flag: "BLANK" };
+
+  // Nền cục bộ = trung bình nửa dưới (các ô chắc chắn trống trong cùng hàng/cột)
   const emptySlice = ranked.slice(Math.max(1, Math.floor(ranked.length / 2)));
   const baseline = emptySlice.reduce((s, x) => s + x.v, 0) / Math.max(1, emptySlice.length);
-  const top1 = ranked[0], top2 = ranked[1] || { v: baseline };
-  const d1 = top1.v - baseline, d2 = top2.v - baseline;
-  if (d1 < minDelta) return { val: "", idx: -1, flag: "BLANK" };
-  if (ranked.length >= 2 && d2 >= minDelta && (top1.v - top2.v) < Math.max(6, d1 * 0.25)) {
-    return { val: top1.l, idx: top1.idx, flag: "MULTI_MARK" };
+
+  // Tìm TẤT CẢ các ô có độ tối vượt ngưỡng tô bút chì (nhạy cả với nét tô nhạt)
+  const shaded = ranked.filter(x => (x.v - baseline) >= minDelta);
+
+  if (shaded.length === 0) {
+    return { val: "", idx: -1, multiIdxs: [], flag: "BLANK" };
   }
-  return { val: top1.l, idx: top1.idx, flag: d1 < (minDelta + 6) ? "LOW_CONF" : "OK" };
+  if (shaded.length >= 2) {
+    // LOẠI TRỪ HOÀN TOÀN: tô từ 2 đáp án trở lên -> trả về "X" để chấm 0 điểm!
+    return {
+      val: "X",
+      idx: shaded[0].idx,
+      multiIdxs: shaded.map(x => x.idx),
+      flag: "MULTI_MARK"
+    };
+  }
+  const top1 = shaded[0];
+  const d1 = top1.v - baseline;
+  return {
+    val: top1.l,
+    idx: top1.idx,
+    multiIdxs: [top1.idx],
+    flag: d1 < (minDelta + 5) ? "LOW_CONF" : "OK"
+  };
 }
 
 /**
- * BƯỚC 2 (v15.0): TÌM CÁC Ô VUÔNG ĐEN NHỎ BÊN TRONG KHUNG 1200x960
+ * BƯỚC 2 (v16.0): TÌM CÁC Ô VUÔNG ĐEN NHỎ BÊN TRONG KHUNG 1200x960
  * Dùng 4 ô vuông nhỏ bao quanh từng phân khu (SBD, Mã đề, MCQ 1-12, Câu 13, Câu 14, 8 ô TLN)
  * để khóa khít từng vùng quét cục bộ, triệt tiêu hoàn toàn sai lệch do giấy cong hoặc nghiêng.
  */
@@ -1246,7 +1271,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
   const gray = toPencilGray(prep.canvas);
   const ctx = gray.getContext("2d");
   const W = gray.width, H = gray.height;
-  const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 12;
+  const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 15;
   const flags = [], overlayBoxes = [], overlayMarks = [];
   if (!prep.warped) flags.push("CHUA_BAT_DU_4_O_DEN");
 
@@ -1276,7 +1301,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
   const digits = ["0","1","2","3","4","5","6","7","8","9"];
   let sbd = "";
   for (let c = 0; c < 6; c++) {
-    const u = 0.184 + c * 0.1275;
+    const u = 0.225 + c * 0.1205;
     const darks = digits.map((_, r) => {
       const pt = bilerp(sbdTL, sbdTR, sbdBR, sbdBL, u, 0.036 + r * 0.0985);
       return measureDarkAtCenter(ctx, pt.x, pt.y, 5);
@@ -1315,31 +1340,53 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
     const v = 0.171 + r * 0.0721;
     const darks = [0,1,2,3].map(o => {
       const pt = bilerp(m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl, 0.378 + o * 0.1545, v);
-      return measureDarkAtCenter(ctx, pt.x, pt.y, 5);
+      return measureDarkAtCenter(ctx, pt.x, pt.y, 6);
     });
     const p = pickMarkAdaptive(darks, ["A","B","C","D"], minDelta);
-    if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`C${r+1}:${p.flag}`);
-    if (p.idx >= 0) {
+    if (p.flag === "MULTI_MARK") {
+      flags.push(`C${r+1}:TO_2_DAP_AN(0đ)`);
+      p.multiIdxs.forEach(mi => {
+        const pt = bilerp(m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl, 0.378 + mi * 0.1545, v);
+        overlayMarks.push({ x: pt.x, y: pt.y, r: 9, ok: false });
+      });
+    } else if (p.idx >= 0) {
+      if (p.flag === "LOW_CONF") flags.push(`C${r+1}:LOW_CONF`);
       const pt = bilerp(m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl, 0.378 + p.idx * 0.1545, v);
       overlayMarks.push({ x: pt.x, y: pt.y, r: 9, ok: p.flag === "OK" });
     }
     mcq.push(p.val);
   }
 
-  // 4. VÙNG ĐÚNG-SAI Câu 13 & Câu 14 — mỗi câu neo theo đúng 4 ô vuông nhỏ của chính nó!
+  // 4. VÙNG ĐÚNG-SAI Câu 13 & Câu 14 — bắt lỗi tô cả Đúng lẫn Sai (loại trừ "X" = 0đ ý đó!)
   const readTfBy4Squares = (tl, tr, br, bl, tag) => {
     overlayBoxes.push({ x: tl.x, y: tl.y, w: tr.x - tl.x, h: bl.y - tl.y, color: "#7c3aed", label: tag });
     let ans = "";
+    const subLabels = ["a","b","c","d"];
     for (let k = 0; k < 4; k++) {
       const v = 0.448 + k * 0.139;
       const pT = bilerp(tl, tr, br, bl, 0.468, v);
       const pF = bilerp(tl, tr, br, bl, 0.748, v);
-      const dT = measureDarkAtCenter(ctx, pT.x, pT.y, 5);
-      const dF = measureDarkAtCenter(ctx, pF.x, pF.y, 5);
-      if (Math.abs(dT - dF) >= Math.max(9, minDelta * 0.75)) {
-        const isTrue = dT > dF;
-        ans += isTrue ? "Đ" : "S";
-        overlayMarks.push({ x: isTrue ? pT.x : pF.x, y: isTrue ? pT.y : pF.y, r: 9, ok: true });
+      // Đo nền giấy trắng ngay giữa 2 ô Đúng và Sai để so sánh độc lập từng ô
+      const pMid = bilerp(tl, tr, br, bl, 0.608, v);
+      const dT = measureDarkAtCenter(ctx, pT.x, pT.y, 6);
+      const dF = measureDarkAtCenter(ctx, pF.x, pF.y, 6);
+      const dBase = measureDarkAtCenter(ctx, pMid.x, pMid.y, 5);
+      const tfThresh = Math.max(12, minDelta);
+      const isT = (dT - dBase) >= tfThresh;
+      const isF = (dF - dBase) >= tfThresh;
+
+      if (isT && isF) {
+        // Tô cả Đúng lẫn Sai -> loại trừ ("X"), khoanh ĐỎ cả 2 ô
+        ans += "X";
+        flags.push(`${tag}${subLabels[k]}:TO_2_O(0đ)`);
+        overlayMarks.push({ x: pT.x, y: pT.y, r: 9, ok: false });
+        overlayMarks.push({ x: pF.x, y: pF.y, r: 9, ok: false });
+      } else if (isT) {
+        ans += "Đ";
+        overlayMarks.push({ x: pT.x, y: pT.y, r: 9, ok: true });
+      } else if (isF) {
+        ans += "S";
+        overlayMarks.push({ x: pF.x, y: pF.y, r: 9, ok: true });
       } else {
         ans += "_";
       }
@@ -1372,8 +1419,16 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manual
         return measureDarkAtCenter(ctx, pt.x, pt.y, 4);
       });
       const lbls = validRows.map(r => saLabels[r]);
-      const p = pickMarkAdaptive(darks, lbls, Math.max(14, minDelta + 2));
-      if (p.idx >= 0) {
+      const p = pickMarkAdaptive(darks, lbls, Math.max(16, minDelta + 2));
+      if (p.flag === "MULTI_MARK") {
+        flags.push(`TLN${b+1}_C${c+1}:TO_2_SO(0đ)`);
+        p.multiIdxs.forEach(mi => {
+          const realRow = validRows[mi];
+          const pt = bilerp(bTL, bTR, bBR, bBL, u, 0.264 + realRow * 0.0564);
+          overlayMarks.push({ x: pt.x, y: pt.y, r: 8, ok: false });
+        });
+        valStr += "X"; // Làm sai chuỗi đáp án -> 0 điểm câu TLN này
+      } else if (p.idx >= 0) {
         const realRow = validRows[p.idx];
         const pt = bilerp(bTL, bTR, bBR, bBL, u, 0.264 + realRow * 0.0564);
         overlayMarks.push({ x: pt.x, y: pt.y, r: 8, ok: p.flag === "OK" });
@@ -2269,7 +2324,7 @@ function downloadCSV(name, headers, rows) {
 
 
 // ============================================================================
-// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v15.0)
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v16.0)
 // ============================================================================
 function renderDriveFileList(elId, files) {
   const el = document.getElementById(elId);
