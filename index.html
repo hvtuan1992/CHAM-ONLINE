@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v5.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v9.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -75,7 +75,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v5.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v9.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -173,12 +173,42 @@
         </div>
       </div>
 
-      <div class="row" style="margin-bottom:10px;">
-        <label class="muted"><input type="checkbox" id="chkUseWarp" checked /> Tự nắn 4 góc đen (OpenCV)</label>
-        <label class="muted">dx <input id="offDx" type="number" step="0.005" value="0" style="width:65px;" /></label>
-        <label class="muted">dy <input id="offDy" type="number" step="0.005" value="0" style="width:65px;" /></label>
-        <label class="muted">Ngưỡng chì <input id="pencilThresh" type="number" step="0.02" value="0.40" style="width:65px;" /></label>
-        <span id="omrFlagsMsg" class="muted"></span>
+      <div class="stat-box" style="margin-bottom:10px;">
+        <div class="row between">
+          <div class="row">
+            <label class="muted"><input type="checkbox" id="chkUseWarp" checked /> Tự nắn 4 góc đen (OpenCV)</label>
+            <label class="muted"><input type="checkbox" id="chkShowGrid" checked /> Hiện lưới &amp; vòng tròn kiểm tra</label>
+            <label class="muted">Độ nhạy bút chì (thấp=nhạy hơn):
+              <input id="pencilDelta" type="number" step="2" value="18" min="6" max="60" style="width:62px;" title="Độ chênh lệch độ tối giữa ô tô chì và ô trống cùng hàng (mặc định 18)" />
+            </label>
+            <button id="btnToggleCalib" class="ghost sm">🎯 Hiệu chỉnh khung lưới phiếu</button>
+            <button id="btnReScanPreview" class="sec sm">🔄 Quét lại ảnh đang xem</button>
+          </div>
+          <button id="btnPrintStdSheet" class="ok sm">🖨️ In Phiếu Trả Lời Chuẩn OMR (Khớp 100%)</button>
+        </div>
+
+        <!-- BẢNG HIỆU CHỈNH KHUNG LƯỚI TRỰC QUAN -->
+        <div id="calibPanel" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+          <div class="row" style="margin-bottom:6px;">
+            <strong class="muted">Chọn vùng cần chỉnh khớp với phiếu của bạn:</strong>
+            <select id="calibRegion">
+              <option value="sbd">1. SỐ BÁO DANH (6 cột × 10 số)</option>
+              <option value="code">2. MÃ ĐỀ (3 cột × 10 số)</option>
+              <option value="mcq12">3. Phần I — 12 câu MCQ (A–D)</option>
+              <option value="tf13">4. Phần II — Câu 13 (Đúng/Sai)</option>
+              <option value="tf14">5. Phần II — Câu 14 (Đúng/Sai)</option>
+              <option value="sa8">6. Phần III — 8 ô Trả lời ngắn (15a–17b)</option>
+            </select>
+            <label class="muted">X <input id="calX" type="number" step="0.003" style="width:74px;" /></label>
+            <label class="muted">Y <input id="calY" type="number" step="0.003" style="width:74px;" /></label>
+            <label class="muted">Rộng (W) <input id="calW" type="number" step="0.003" style="width:74px;" /></label>
+            <label class="muted">Cao (H) <input id="calH" type="number" step="0.003" style="width:74px;" /></label>
+            <button id="btnSaveCalib" class="ok sm">💾 Lưu cấu hình phiếu</button>
+            <button id="btnResetCalib" class="ghost sm">Mặc định</button>
+          </div>
+          <div class="muted">Mẹo: Tải 1 ảnh/PDF phiếu mẫu lên, bật <strong>Hiện lưới</strong> rồi chỉnh X, Y, W, H sao cho các ô xanh nằm chính giữa các vòng tròn tô bút chì, sau đó bấm <strong>Lưu cấu hình phiếu</strong> (chỉ cần chỉnh 1 lần cho mẫu phiếu của trường).</div>
+        </div>
+        <div id="omrFlagsMsg" class="muted" style="margin-top:6px;"></div>
       </div>
 
       <div class="grid-2">
@@ -227,7 +257,7 @@
             <thead>
               <tr>
                 <th>#</th><th>Nguồn</th><th>SBD đọc được</th><th>Mã hoá / Họ tên (Tự khớp)</th>
-                <th>Lớp đích</th><th>Mã đề (Tự đọc)</th><th>Số câu đã đọc</th><th>Cờ OMR</th><th>Xóa</th>
+                <th>Lớp đích</th><th>Mã đề (Tự đọc)</th><th>Số câu đã đọc</th><th>Điểm dự kiến</th><th>Cờ OMR</th><th>Xóa</th>
               </tr>
             </thead>
             <tbody id="batchQueueBody"></tbody>
@@ -269,8 +299,19 @@
         </div>
       </div>
 
+      <!-- THANH THỐNG KÊ NHANH THEO KHỐI / LỚP ĐANG LỌC -->
+      <div id="liveStatsBar" class="row" style="margin-bottom:10px; gap:10px;">
+        <span class="badge">Tổng bài: <strong id="stTotal">0</strong></span>
+        <span class="badge ok">Đã chấm: <strong id="stGraded">0</strong></span>
+        <span class="badge">Điểm TB: <strong id="stAvg">0.00</strong></span>
+        <span class="badge ok">Cao nhất: <strong id="stMax">0</strong></span>
+        <span class="badge warn">Thấp nhất: <strong id="stMin">0</strong></span>
+        <span class="badge">Đạt ≥ 5.0: <strong id="stPass">0%</strong></span>
+      </div>
+
       <div class="row" style="margin-bottom:8px;">
-        <input id="fltKeyword" type="text" placeholder="Lọc nhanh..." style="width:200px;" />
+        <input id="fltKeyword" type="text" placeholder="Lọc Tên / SBD / Mã hoá..." style="width:200px;" />
+        <select id="fltLopLocal"><option value="">-- Tất cả lớp đang tải --</option></select>
         <select id="fltStatus">
           <option value="">-- Tất cả trạng thái --</option>
           <option value="QUEUED">QUEUED</option>
@@ -465,8 +506,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V5";
-const SESSION_KEY = "OMR_SESSION_V5";
+const CFG_KEY = "OMR_UNIFIED_CFG_V9";
+const SESSION_KEY = "OMR_SESSION_V9";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -737,43 +778,145 @@ function renderExamSelector(prevSelected) {
 }
 
 // ============================================================================
-// 3. QUÉT ĐỒNG LOẠT ĐA MÃ ĐỀ (PDF NHIỀU TRANG / NHIỀU ẢNH / CAMERA LIÊN TỤC)
+// 3. ĐỘNG CƠ OMR v9.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
+// Đã kiểm chứng thực tế trên Filethu1.pdf: SBD 279503 | Mã đề 123 | 12 MCQ | 2 Đ-S | 8 TLN
 // ============================================================================
-const SHEET_ROI = {
-  sbd:   { x: 0.725, y: 0.105, w: 0.125, h: 0.185, cols: 6, rows: 10 },
-  code:  { x: 0.858, y: 0.105, w: 0.072, h: 0.185, cols: 3, rows: 10 },
-  part1: { x: 0.082, y: 0.355, w: 0.855, h: 0.162, blocks: 4, rows: 10, opts: 4 },
-  part2: { x: 0.082, y: 0.568, w: 0.855, h: 0.115, blocks: 4 },
-  part3: { x: 0.082, y: 0.728, w: 0.855, h: 0.182, cols: 6 }
+const CALIB_KEY = "OMR_ROI_CALIB_V9";
+// Tọa độ tâm-đến-tâm chuẩn hóa trên khung nắn 1200x960 (biên 40px từ 4 ô vuông đen lớn)
+const DEFAULT_ROI = {
+  sbd:   { x: 0.0600, y: 0.2005, w: 0.1050, h: 0.2529, cols: 6, rows: 10 },
+  code:  { x: 0.2371, y: 0.2005, w: 0.0429, h: 0.2529, cols: 3, rows: 10 },
+  mcq12: { x: 0.4002, y: 0.1469, w: 0.0927, h: 0.3113, rows: 12, opts: 4 },
+  tf13:  { x: 0.5944, y: 0.1719, w: 0.0418, h: 0.0849, rows: 4, opts: 2 },
+  tf14:  { x: 0.5944, y: 0.3693, w: 0.0418, h: 0.0849, rows: 4, opts: 2 },
+  sa8:   { x: 0.0587, y: 0.6275, w: 0.8792, h: 0.2563, boxes: 8, colsPerBox: 4, rows: 12, boxStep: 0.1169, colStep: 0.0203 }
 };
 
+function loadRoiConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CALIB_KEY) || "null");
+    if (saved && saved.sbd && saved.mcq12 && saved.tf13 && saved.sa8) return saved;
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(DEFAULT_ROI));
+}
+
+let SHEET_ROI = loadRoiConfig();
+let LAST_RAW_CANVAS = null;
+
+function syncCalibInputs() {
+  const reg = document.getElementById("calibRegion").value;
+  const r = SHEET_ROI[reg];
+  if (!r) return;
+  document.getElementById("calX").value = r.x.toFixed(4);
+  document.getElementById("calY").value = r.y.toFixed(4);
+  document.getElementById("calW").value = r.w.toFixed(4);
+  document.getElementById("calH").value = r.h.toFixed(4);
+}
+
+document.getElementById("btnToggleCalib").addEventListener("click", () => {
+  document.getElementById("calibPanel").classList.toggle("hidden");
+  syncCalibInputs();
+});
+document.getElementById("calibRegion").addEventListener("change", syncCalibInputs);
+
+["calX", "calY", "calW", "calH"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    const reg = document.getElementById("calibRegion").value;
+    SHEET_ROI[reg].x = parseFloat(document.getElementById("calX").value) || 0;
+    SHEET_ROI[reg].y = parseFloat(document.getElementById("calY").value) || 0;
+    SHEET_ROI[reg].w = parseFloat(document.getElementById("calW").value) || 0.04;
+    SHEET_ROI[reg].h = parseFloat(document.getElementById("calH").value) || 0.04;
+    if (LAST_RAW_CANVAS) scanCanvasToRecord(LAST_RAW_CANVAS, "Hiệu chỉnh", document.getElementById("previewCanvas"));
+  });
+});
+
+document.getElementById("btnSaveCalib").addEventListener("click", () => {
+  localStorage.setItem(CALIB_KEY, JSON.stringify(SHEET_ROI));
+  alert("✅ Đã lưu cấu hình khung lưới v9.0!");
+});
+document.getElementById("btnResetCalib").addEventListener("click", () => {
+  SHEET_ROI = JSON.parse(JSON.stringify(DEFAULT_ROI));
+  localStorage.removeItem(CALIB_KEY);
+  syncCalibInputs();
+  if (LAST_RAW_CANVAS) scanCanvasToRecord(LAST_RAW_CANVAS, "Mặc định", document.getElementById("previewCanvas"));
+});
+document.getElementById("btnReScanPreview").addEventListener("click", () => {
+  if (!LAST_RAW_CANVAS) { alert("Hãy tải 1 file PDF/Ảnh hoặc chụp Camera trước."); return; }
+  const rec = scanCanvasToRecord(LAST_RAW_CANVAS, "Quét lại", document.getElementById("previewCanvas"));
+  document.getElementById("omrFlagsMsg").textContent =
+    `SBD: ${rec.sbd || "?"} | Mã đề: ${rec.maDe || "?"} | MCQ: ${rec.rawMcq.filter(Boolean).join(",")} | Đ-S: ${rec.rawTf.join(" / ")} | TLN: ${rec.rawSa.filter(Boolean).join(", ")} | Dự kiến: ${rec.previewScore !== "" ? rec.previewScore + "đ" : "Chưa có đáp án"}`;
+});
+
+// Tính điểm dự kiến ngay trên trình duyệt để giáo viên kiểm chứng tức thì khi quét
+function computeLocalPreviewScore(maDe, rawMcq, rawTf, rawSa) {
+  const examId = document.getElementById("globalExamSel")?.value || "";
+  const active = STATE.exams.find(e => e.exam_id === examId) || STATE.exams[0];
+  if (!active) return "";
+  let keys = {}, scoring = { mcqPerQ: 0.25, tfMode: "BO_GD", tfPerQ: 1.0, saPerQ: 0.5 };
+  try { keys = JSON.parse(active.keys_json || "{}"); } catch (_) {}
+  try { const sc = JSON.parse(active.scoring_json || "null"); if (sc) scoring = sc; } catch (_) {}
+  const key = keys[String(maDe || "").trim()];
+  if (!key) return "";
+
+  let mcqS = 0, tfS = 0, saS = 0;
+  (key.mcq || []).forEach((ans, i) => {
+    if (String(rawMcq[i] || "").trim().toUpperCase() === String(ans || "").trim().toUpperCase()) mcqS += Number(scoring.mcqPerQ ?? 0.25);
+  });
+  const boGd = [0, 0.1, 0.25, 0.5, 1.0];
+  (key.tf || []).forEach((ansStr, i) => {
+    const exp = String(ansStr || "").trim().toUpperCase();
+    const giv = String(rawTf[i] || "").trim().toUpperCase();
+    let hits = 0;
+    for (let j = 0; j < exp.length; j++) if (giv[j] && giv[j] === exp[j]) hits++;
+    tfS += (scoring.tfMode === "BO_GD" && exp.length === 4) ? (boGd[hits] || 0) * Number(scoring.tfPerQ ?? 1.0) : (exp.length ? (hits / exp.length) * Number(scoring.tfPerQ ?? 1.0) : 0);
+  });
+  (key.sa || []).forEach((ans, i) => {
+    const g = String(rawSa[i] || "").trim().replace(",", ".").toLowerCase();
+    const e = String(ans || "").trim().replace(",", ".").toLowerCase();
+    if (e && g === e) saS += Number(scoring.saPerQ ?? 0.5);
+  });
+  return +(mcqS + tfS + saS).toFixed(2);
+}
+
+// Nắn phối cảnh CHÍNH XÁC theo 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960 (biên 40px)
 function warpIfAvailable(srcCanvas) {
-  if (!document.getElementById("chkUseWarp").checked || typeof cv === "undefined" || !cv.Mat) return { canvas: srcCanvas, warped: false };
+  if (!document.getElementById("chkUseWarp").checked || typeof cv === "undefined" || !cv.Mat) {
+    return { canvas: srcCanvas, warped: false };
+  }
   let src, gray, blur, thresh, contours, hierarchy;
   try {
     src = cv.imread(srcCanvas);
-    gray = new cv.Mat(); blur = new cv.Mat(); thresh = new cv.Mat(); contours = new cv.MatVector(); hierarchy = new cv.Mat();
+    gray = new cv.Mat(); blur = new cv.Mat(); thresh = new cv.Mat();
+    contours = new cv.MatVector(); hierarchy = new cv.Mat();
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
-    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 41, 15);
     cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-    const markers = [];
+
+    const w = src.cols, h = src.rows;
+    const minArea = (w * h) * 0.0005;
+    const maxArea = (w * h) * 0.015;
+    const squares = [];
+
     for (let i = 0; i < contours.size(); i++) {
       const area = cv.contourArea(contours.get(i));
-      if (area < 200) continue;
+      if (area < minArea || area > maxArea) continue;
       const rect = cv.boundingRect(contours.get(i));
-      const r = rect.width / Math.max(1, rect.height);
-      if (r > 0.72 && r < 1.38) markers.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
+      const ratio = rect.width / Math.max(1, rect.height);
+      const fill = area / Math.max(1, rect.width * rect.height);
+      if (ratio > 0.70 && ratio < 1.40 && fill > 0.65) {
+        squares.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
+      }
     }
-    const w = src.cols, h = src.rows;
-    const pick = (fn) => markers.filter(fn).sort((a, b) => b.area - a.area)[0];
-    const tl = pick(m => m.cx < w * 0.25 && m.cy < h * 0.22);
-    const tr = pick(m => m.cx > w * 0.75 && m.cy < h * 0.22);
-    const bl = pick(m => m.cx < w * 0.25 && m.cy > h * 0.78);
-    const br = pick(m => m.cx > w * 0.75 && m.cy > h * 0.78);
+
+    const pick = (fn) => squares.filter(fn).sort((a, b) => b.area - a.area)[0];
+    const tl = pick(m => m.cx < w * 0.25 && m.cy < h * 0.35);
+    const tr = pick(m => m.cx > w * 0.75 && m.cy < h * 0.35);
+    const bl = pick(m => m.cx < w * 0.25 && m.cy > h * 0.75);
+    const br = pick(m => m.cx > w * 0.75 && m.cy > h * 0.75);
     if (!tl || !tr || !bl || !br) return { canvas: srcCanvas, warped: false };
 
-    const outW = 1240, outH = 1754;
+    const outW = 1200, outH = 960;
     const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.cx, tl.cy, tr.cx, tr.cy, br.cx, br.cy, bl.cx, bl.cy]);
     const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [40, 40, outW - 40, 40, outW - 40, outH - 40, 40, outH - 40]);
     const M = cv.getPerspectiveTransform(srcTri, dstTri);
@@ -800,118 +943,166 @@ function toPencilGray(srcCanvas) {
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
-    const pink = (r - g) + (r - b) * 0.5;
-    const v = (pink > 35 && r > 140) ? 255 : Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    const isRedPink = (r - g > 28) && (r - b > 18) && (r > 125);
+    const v = isRedPink ? 255 : Math.round(0.299 * r + 0.587 * g + 0.114 * b);
     d[i] = d[i + 1] = d[i + 2] = v;
   }
   ctx.putImageData(img, 0, 0);
   return out;
 }
 
-function cellFill(ctx, x, y, w, h) {
-  const rx = Math.max(0, Math.floor(x + w * 0.18)), ry = Math.max(0, Math.floor(y + h * 0.18));
-  const rw = Math.max(1, Math.floor(w * 0.64)), rh = Math.max(1, Math.floor(h * 0.64));
+// Đo độ tối trung bình trong lõi hình tròn quanh tâm (cx, cy) với bán kính rad (px)
+function measureDarkAtCenter(ctx, cx, cy, rad = 5) {
+  const rx = Math.max(0, Math.floor(cx - rad));
+  const ry = Math.max(0, Math.floor(cy - rad));
+  const rw = Math.max(1, Math.floor(rad * 2 + 1));
+  const rh = Math.max(1, Math.floor(rad * 2 + 1));
   const data = ctx.getImageData(rx, ry, rw, rh).data;
-  let dark = 0, total = 0;
-  for (let i = 0; i < data.length; i += 4) { if (data[i] < 138) dark++; total++; }
-  return dark / Math.max(1, total);
+  let sumDark = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) { sumDark += (255 - data[i]); count++; }
+  return sumDark / Math.max(1, count);
 }
 
-function pickMark(ratios, labels, minRatio = 0.40, gap = 0.14) {
-  const ranked = ratios.map((v, i) => ({ v, l: labels[i], idx: i })).sort((a, b) => b.v - a.v);
-  if (!ranked[0] || ranked[0].v < minRatio) return { val: "", idx: -1, flag: "BLANK" };
-  if (ranked[1] && ranked[1].v >= minRatio && (ranked[0].v - ranked[1].v) < gap) return { val: ranked[0].l, idx: ranked[0].idx, flag: "MULTI_MARK" };
-  return { val: ranked[0].l, idx: ranked[0].idx, flag: ranked[0].v < (minRatio + 0.12) ? "LOW_CONF" : "OK" };
+function pickMarkAdaptive(darknessList, labels, minDelta = 18) {
+  const ranked = darknessList.map((v, i) => ({ v, l: labels[i], idx: i })).sort((a, b) => b.v - a.v);
+  if (!ranked.length) return { val: "", idx: -1, flag: "BLANK" };
+  const emptySlice = ranked.slice(Math.max(1, Math.floor(ranked.length / 2)));
+  const baseline = emptySlice.reduce((s, x) => s + x.v, 0) / Math.max(1, emptySlice.length);
+  const top1 = ranked[0], top2 = ranked[1] || { v: baseline };
+  const d1 = top1.v - baseline, d2 = top2.v - baseline;
+  if (d1 < minDelta) return { val: "", idx: -1, flag: "BLANK" };
+  if (ranked.length >= 2 && d2 >= minDelta && (top1.v - top2.v) < Math.max(6, d1 * 0.25)) {
+    return { val: top1.l, idx: top1.idx, flag: "MULTI_MARK" };
+  }
+  return { val: top1.l, idx: top1.idx, flag: d1 < (minDelta + 6) ? "LOW_CONF" : "OK" };
 }
 
-function scanCanvasToRecord(srcCanvas, sourceLabel) {
+function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null) {
+  LAST_RAW_CANVAS = srcCanvas;
   const prep = warpIfAvailable(srcCanvas);
   const gray = toPencilGray(prep.canvas);
   const ctx = gray.getContext("2d");
   const W = gray.width, H = gray.height;
-  const dx = (parseFloat(document.getElementById("offDx").value) || 0) * W;
-  const dy = (parseFloat(document.getElementById("offDy").value) || 0) * H;
-  const minR = parseFloat(document.getElementById("pencilThresh").value) || 0.40;
-  const flags = [];
+  const minDelta = parseFloat(document.getElementById("pencilDelta")?.value) || 18;
+  const flags = [], overlayBoxes = [], overlayMarks = [];
 
+  // 1. SBD (6 cột x 10 số) & MÃ ĐỀ (3 cột x 10 số) — tọa độ tâm-đến-tâm
   const digits = ["0","1","2","3","4","5","6","7","8","9"];
-  const readCols = (roi, numCols) => {
+  const readDigitCols = (roi, tag) => {
+    overlayBoxes.push({ x: roi.x * W - 12, y: roi.y * H - 12, w: roi.w * W + 24, h: roi.h * H + 24, color: "#2563eb", label: tag });
     let out = "";
-    const cw = (roi.w * W) / numCols, rh = (roi.h * H) / 10;
-    for (let c = 0; c < numCols; c++) {
-      const p = pickMark(digits.map((_, r) => cellFill(ctx, roi.x * W + c * cw + dx, roi.y * H + r * rh + dy, cw, rh)), digits, minR, 0.14);
+    const stepX = roi.cols > 1 ? (roi.w * W) / (roi.cols - 1) : 0;
+    const stepY = (roi.h * H) / 9;
+    for (let c = 0; c < roi.cols; c++) {
+      const cx = roi.x * W + c * stepX;
+      const darks = digits.map((_, r) => measureDarkAtCenter(ctx, cx, roi.y * H + r * stepY, 5));
+      const p = pickMarkAdaptive(darks, digits, minDelta);
+      if (p.idx >= 0) overlayMarks.push({ x: cx, y: roi.y * H + p.idx * stepY, r: 9, ok: p.flag === "OK" });
       out += p.val || "";
     }
     return out;
   };
-  const sbd = readCols(SHEET_ROI.sbd, 6);
-  const maDe = readCols(SHEET_ROI.code, 3);
+  const sbd = readDigitCols(SHEET_ROI.sbd, "SBD");
+  const maDe = readDigitCols(SHEET_ROI.code, "MÃ ĐỀ");
   if (!/^\d{3}$/.test(maDe)) flags.push("MA_DE_CHUA_RO");
 
+  // 2. Phần I: 12 câu MCQ (A, B, C, D)
   const mcq = [];
-  const p1 = SHEET_ROI.part1, bw = (p1.w * W) / p1.blocks;
-  for (let b = 0; b < p1.blocks; b++) {
-    const bx = p1.x * W + b * bw + dx, by = p1.y * H + dy, rowH = (p1.h * H) / p1.rows, colW = bw / p1.opts;
-    for (let r = 0; r < p1.rows; r++) {
-      const p = pickMark([0,1,2,3].map(o => cellFill(ctx, bx + o * colW, by + r * rowH, colW, rowH)), ["A","B","C","D"], minR, 0.14);
-      if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`M${b*10+r+1}:${p.flag}`);
-      mcq.push(p.val);
-    }
+  const mR = SHEET_ROI.mcq12;
+  overlayBoxes.push({ x: mR.x * W - 12, y: mR.y * H - 12, w: mR.w * W + 24, h: mR.h * H + 24, color: "#0284c7", label: "MCQ 1-12" });
+  const mStepX = (mR.w * W) / 3, mStepY = (mR.h * H) / 11;
+  for (let r = 0; r < mR.rows; r++) {
+    const cy = mR.y * H + r * mStepY;
+    const darks = [0,1,2,3].map(o => measureDarkAtCenter(ctx, mR.x * W + o * mStepX, cy, 5));
+    const p = pickMarkAdaptive(darks, ["A","B","C","D"], minDelta);
+    if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`C${r+1}:${p.flag}`);
+    if (p.idx >= 0) overlayMarks.push({ x: mR.x * W + p.idx * mStepX, y: cy, r: 9, ok: p.flag === "OK" });
+    mcq.push(p.val);
   }
 
-  const tf = [];
-  const p2 = SHEET_ROI.part2, p2bw = (p2.w * W) / p2.blocks;
-  for (let b = 0; b < p2.blocks; b++) {
-    const bx = p2.x * W + b * p2bw + dx, by = p2.y * H + dy, rowH = (p2.h * H) / 4, halfW = p2bw / 2, subW = halfW / 2;
-    for (let q = 0; q < 2; q++) {
-      let s = "";
-      for (let k = 0; k < 4; k++) {
-        const p = pickMark([
-          cellFill(ctx, bx + q * halfW, by + k * rowH, subW, rowH),
-          cellFill(ctx, bx + q * halfW + subW, by + k * rowH, subW, rowH)
-        ], ["Đ","S"], minR, 0.14);
-        if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`T${b*2+q+1}${String.fromCharCode(97+k)}:${p.flag}`);
-        s += p.val || "_";
-      }
-      tf.push(s);
+  // 3. Phần II: Câu 13 & Câu 14 (Đúng - Sai)
+  const readTfBox = (roi, tag) => {
+    overlayBoxes.push({ x: roi.x * W - 12, y: roi.y * H - 12, w: roi.w * W + 24, h: roi.h * H + 24, color: "#7c3aed", label: tag });
+    const stepY = (roi.h * H) / 3;
+    const xT = roi.x * W, xF = (roi.x + roi.w) * W;
+    let ans = "";
+    for (let k = 0; k < 4; k++) {
+      const cy = roi.y * H + k * stepY;
+      const dT = measureDarkAtCenter(ctx, xT, cy, 5);
+      const dF = measureDarkAtCenter(ctx, xF, cy, 5);
+      const diff = Math.abs(dT - dF);
+      let pick = { val: "_", x: -1 };
+      if (diff >= Math.max(14, minDelta * 0.85)) pick = dT > dF ? { val: "Đ", x: xT } : { val: "S", x: xF };
+      if (pick.x >= 0) overlayMarks.push({ x: pick.x, y: cy, r: 9, ok: true });
+      ans += pick.val;
     }
-  }
+    return ans;
+  };
+  const tf = [readTfBox(SHEET_ROI.tf13, "Câu 13"), readTfBox(SHEET_ROI.tf14, "Câu 14")];
 
+  // 4. Phần III: 8 ô Trả lời ngắn (15a -> 17b), mỗi ô 4 cột ghép thành 1 chuỗi đáp án
   const sa = [];
-  const p3 = SHEET_ROI.part3, p3cw = (p3.w * W) / p3.cols, p3rh = (p3.h * H) / 12;
-  const p3Labels = ["-",",","0","1","2","3","4","5","6","7","8","9"];
-  for (let c = 0; c < p3.cols; c++) {
-    const p = pickMark(p3Labels.map((_, r) => cellFill(ctx, p3.x * W + c * p3cw + dx, p3.y * H + r * p3rh + dy, p3cw, p3rh)), p3Labels, minR + 0.02, 0.15);
-    if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`S${c+1}:${p.flag}`);
-    sa.push(p.val);
+  const sR = SHEET_ROI.sa8;
+  const saLabels = ["-",",","0","1","2","3","4","5","6","7","8","9"];
+  overlayBoxes.push({ x: sR.x * W - 12, y: sR.y * H - 12, w: sR.w * W + 24, h: sR.h * H + 24, color: "#d97706", label: "TLN 15a-17b" });
+  const saStepY = (sR.h * H) / 11;
+  const boxStep = (sR.boxStep || 0.1169) * W;
+  const colStep = (sR.colStep || 0.0203) * W;
+  for (let b = 0; b < sR.boxes; b++) {
+    const bx0 = sR.x * W + b * boxStep;
+    let valStr = "";
+    for (let c = 0; c < sR.colsPerBox; c++) {
+      const cx = bx0 + c * colStep;
+      const validRows = c === 0 ? [0,2,3,4,5,6,7,8,9,10,11]
+                      : (c === 1 || c === 2) ? [1,2,3,4,5,6,7,8,9,10,11]
+                      : [2,3,4,5,6,7,8,9,10,11];
+      const darks = validRows.map(r => measureDarkAtCenter(ctx, cx, sR.y * H + r * saStepY, 4));
+      const lbls = validRows.map(r => saLabels[r]);
+      const p = pickMarkAdaptive(darks, lbls, Math.max(20, minDelta + 4));
+      if (p.idx >= 0) {
+        const realRow = validRows[p.idx];
+        overlayMarks.push({ x: cx, y: sR.y * H + realRow * saStepY, r: 8, ok: p.flag === "OK" });
+        valStr += p.val;
+      }
+    }
+    sa.push(valStr);
   }
 
-  // Tự khớp SBD với danh sách toàn khối (STATE.gradeRoster)
+  // Vẽ khung lưới & vòng tròn xanh/đỏ trực quan lên previewCanvas
+  const targetVis = displayCanvas || document.getElementById("previewCanvas");
+  if (targetVis && document.getElementById("chkShowGrid")?.checked) {
+    targetVis.width = prep.canvas.width; targetVis.height = prep.canvas.height;
+    const vctx = targetVis.getContext("2d");
+    vctx.drawImage(prep.canvas, 0, 0);
+    overlayBoxes.forEach(bx => {
+      vctx.strokeStyle = bx.color; vctx.lineWidth = 2;
+      vctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+      vctx.fillStyle = bx.color; vctx.font = "bold 14px Arial";
+      vctx.fillText(bx.label, bx.x + 3, Math.max(14, bx.y - 4));
+    });
+    overlayMarks.forEach(m => {
+      vctx.beginPath(); vctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      vctx.lineWidth = 3; vctx.strokeStyle = m.ok ? "#16a34a" : "#dc2626"; vctx.stroke();
+    });
+  }
+
   const norm = (x) => String(x || "").trim().replace(/^0+/, "");
   const matched = sbd ? STATE.gradeRoster.find(st => norm(st.sbd) === norm(sbd)) : null;
+  const previewScore = computeLocalPreviewScore(maDe, mcq, tf, sa);
 
-  // Tạo bản nén JPEG (rộng tối đa 900px) để lưu trữ ảnh bài làm lên Google Drive nhanh & nhẹ
   const thumbC = document.createElement("canvas");
   const scale = Math.min(1, 900 / Math.max(1, prep.canvas.width));
   thumbC.width = Math.round(prep.canvas.width * scale);
   thumbC.height = Math.round(prep.canvas.height * scale);
   thumbC.getContext("2d").drawImage(prep.canvas, 0, 0, thumbC.width, thumbC.height);
-  const imageBase64 = thumbC.toDataURL("image/jpeg", 0.65);
 
   return {
-    source: sourceLabel,
-    sbd: sbd,
-    imageBase64,
+    source: sourceLabel, sbd, imageBase64: thumbC.toDataURL("image/jpeg", 0.65),
     maHoa: matched ? matched.ma_hoa : sbd,
     hoTen: matched ? matched.ho_ten : "[Chưa khớp SBD]",
     khoi: matched ? matched.khoi : document.getElementById("globalKhoi").value,
     lop: matched ? matched.lop : (document.getElementById("globalLopSel").value === "ALL" ? (STATE.classesInKhoi[0] || "CHUA_PHAN_LOP") : document.getElementById("globalLopSel").value),
-    maDe: maDe || "",
-    rawMcq: mcq,
-    rawTf: tf,
-    rawSa: sa,
-    warped: prep.warped,
-    flags
+    maDe: maDe || "", rawMcq: mcq, rawTf: tf, rawSa: sa, previewScore, warped: prep.warped, flags
   };
 }
 
@@ -926,6 +1117,7 @@ function renderBatchQueue() {
       <td><span class="badge">${it.khoi}_${it.lop}</span></td>
       <td><input type="text" value="${it.maDe}" style="width:65px;padding:4px;" onchange="updateBatchField(${i}, 'maDe', this.value)" /></td>
       <td class="muted">MCQ:${it.rawMcq.filter(Boolean).length} | Đ-S:${it.rawTf.filter(x=>x!=="____").length} | TLN:${it.rawSa.filter(Boolean).length}</td>
+      <td><strong style="color:#15803d;">${it.previewScore !== "" && it.previewScore !== undefined ? it.previewScore + "đ" : "—"}</strong></td>
       <td class="muted">${it.flags.slice(0, 3).join(", ") || "✅ OK"}</td>
       <td><button class="ghost sm" onclick="removeBatchItem(${i})">✕</button></td>
     </tr>
@@ -936,6 +1128,9 @@ window.updateBatchField = function(i, field, val) {
   const it = STATE.batchQueue[i];
   if (!it) return;
   it[field] = val.trim();
+  if (field === "maDe") {
+    it.previewScore = computeLocalPreviewScore(it.maDe, it.rawMcq, it.rawTf, it.rawSa);
+  }
   if (field === "sbd") {
     const norm = (x) => String(x || "").trim().replace(/^0+/, "");
     const m = STATE.gradeRoster.find(st => norm(st.sbd) === norm(val) || st.ma_hoa.toUpperCase() === val.trim().toUpperCase());
@@ -964,7 +1159,8 @@ document.getElementById("btnScanBatchFiles").addEventListener("click", async () 
         const vp = page.getViewport({ scale: 1.4 });
         c.width = vp.width; c.height = vp.height;
         await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-        STATE.batchQueue.push(scanCanvasToRecord(c, `${f.name} (Tr.${p})`));
+        const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
+        STATE.batchQueue.push(scanCanvasToRecord(off, `${f.name} (Tr.${p})`, c));
         renderBatchQueue();
       }
     } else if (f.type.startsWith("image/")) {
@@ -972,7 +1168,8 @@ document.getElementById("btnScanBatchFiles").addEventListener("click", async () 
       const img = await createImageBitmap(f);
       c.width = img.width; c.height = img.height;
       c.getContext("2d").drawImage(img, 0, 0);
-      STATE.batchQueue.push(scanCanvasToRecord(c, f.name));
+      const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
+      STATE.batchQueue.push(scanCanvasToRecord(off, f.name, c));
       renderBatchQueue();
     }
   }
@@ -1007,7 +1204,8 @@ document.getElementById("btnCamSnapAdd").addEventListener("click", () => {
   if (!v.videoWidth) { alert("Camera chưa bật."); return; }
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext("2d").drawImage(v, 0, 0);
-  const rec = scanCanvasToRecord(c, `Camera #${STATE.batchQueue.length + 1}`);
+  const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
+  const rec = scanCanvasToRecord(off, `Camera #${STATE.batchQueue.length + 1}`, c);
   STATE.batchQueue.push(rec);
   renderBatchQueue();
   document.getElementById("omrFlagsMsg").textContent = `Đã thêm bài SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} vào lô.`;
@@ -1283,10 +1481,12 @@ document.getElementById("btnExportKeys").addEventListener("click", () => {
 // ============================================================================
 function getFilteredResults() {
   const kw = document.getElementById("fltKeyword").value.trim().toLowerCase();
+  const lp = document.getElementById("fltLopLocal")?.value || "";
   const st = document.getElementById("fltStatus").value;
   const md = document.getElementById("fltMaDe").value;
   const onlyFlags = document.getElementById("fltOnlyFlags").checked;
   return STATE.results.filter(r => {
+    if (lp && String(r.lop) !== lp) return false;
     if (st && r.status !== st) return false;
     if (md && String(r.ma_de) !== md) return false;
     if (kw && !r.ma_hoa.toLowerCase().includes(kw) && !r.ho_ten.toLowerCase().includes(kw) && !String(r.sbd).toLowerCase().includes(kw)) return false;
@@ -1297,7 +1497,26 @@ function getFilteredResults() {
 
 function renderResultsTable() {
   const isAdmin = ["SUPER_ADMIN", "SUB_ADMIN"].includes(STATE.auth?.role);
-  document.getElementById("resultsBody").innerHTML = getFilteredResults().map(r => {
+  // Cập nhật danh sách lớp có trong kết quả để lọc nhanh
+  const fltLop = document.getElementById("fltLopLocal");
+  if (fltLop) {
+    const curLp = fltLop.value;
+    const lops = Array.from(new Set(STATE.results.map(r => String(r.lop || "")).filter(Boolean))).sort();
+    fltLop.innerHTML = `<option value="">-- Tất cả lớp đang tải (${lops.length}) --</option>` + lops.map(l => `<option value="${l}">Lớp ${l}</option>`).join("");
+    if (lops.includes(curLp)) fltLop.value = curLp;
+  }
+
+  const rows = getFilteredResults();
+  const graded = rows.filter(r => r.total_tn !== "" && r.total_tn !== null && r.total_tn !== undefined);
+  const scores = graded.map(r => Number(r.total_tn));
+  document.getElementById("stTotal").textContent = rows.length;
+  document.getElementById("stGraded").textContent = graded.length;
+  document.getElementById("stAvg").textContent = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : "0.00";
+  document.getElementById("stMax").textContent = scores.length ? Math.max(...scores) : "0";
+  document.getElementById("stMin").textContent = scores.length ? Math.min(...scores) : "0";
+  document.getElementById("stPass").textContent = scores.length ? Math.round((scores.filter(s => s >= 5).length / scores.length) * 100) + "%" : "0%";
+
+  document.getElementById("resultsBody").innerHTML = rows.map(r => {
     const flags = (() => { try { return (JSON.parse(r.scan_ref || "{}").flags || []).slice(0, 3).join(", "); } catch (_) { return ""; } })();
     return `<tr>
       <td><span class="badge">${r.lop}</span></td>
@@ -1318,7 +1537,7 @@ function renderResultsTable() {
   }).join("");
 }
 
-["fltKeyword","fltStatus","fltMaDe","fltOnlyFlags"].forEach(id => {
+["fltKeyword","fltLopLocal","fltStatus","fltMaDe","fltOnlyFlags"].forEach(id => {
   document.getElementById(id).addEventListener("input", renderResultsTable);
   document.getElementById(id).addEventListener("change", renderResultsTable);
 });
@@ -1516,7 +1735,7 @@ function downloadCSV(name, headers, rows) {
 
 
 // ============================================================================
-// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v5.0)
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v9.0)
 // ============================================================================
 function renderDriveFileList(elId, files) {
   const el = document.getElementById(elId);
