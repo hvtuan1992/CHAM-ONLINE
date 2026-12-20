@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v10.0</title>
+  <title>Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v12.0</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -75,7 +75,7 @@
 
   <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
   <div class="card" id="loginScreen" style="max-width:700px; margin: 28px auto; width:100%;">
-    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v10.0</h1>
+    <h1 style="margin:0 0 6px;">Hệ Thống Trộn Đề DOCX, Quét Đồng Loạt Đa Mã Đề & Quản Trị v12.0</h1>
     <p class="muted" style="margin:0 0 14px;">
       Tự động giữ phiên khi F5 • Quét đồng loạt không phân biệt mã đề • Tự phân loại theo SBD, Mã hoá & Mã đề để ráp đúng điểm và họ tên.
     </p>
@@ -237,8 +237,13 @@
             </label>
           </div>
           <p class="muted" id="camMsg">Chụp toàn bộ hoặc riêng PHẦN TRẮC NGHIỆM (miễn thấy rõ <strong>4 ô vuông đen lớn</strong> ở 4 góc). Khuyên dùng nút tím <strong>Camera gốc</strong> trên iPhone để nét 100%.</p>
+          <div class="row" style="margin-bottom:6px;">
+            <label class="muted"><input type="checkbox" id="chkAutoSnap" checked /> ⚡ Tự động chụp khi khóa chuẩn 4 ô vuông đen lớn</label>
+            <button id="btnManual4Corners" class="warn sm">✋ Chấm 4 góc đen thủ công (nếu ảnh tối)</button>
+          </div>
           <div class="cam-stage">
             <video id="camVideo" autoplay playsinline></video>
+            <canvas id="camOverlay" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; background:transparent; border:none;"></canvas>
             <div class="cam-guide">
               <div class="cam-corner tl"></div><div class="cam-corner tr"></div>
               <div class="cam-corner bl"></div><div class="cam-corner br"></div>
@@ -510,8 +515,8 @@
 </div>
 
 <script>
-const CFG_KEY = "OMR_UNIFIED_CFG_V10";
-const SESSION_KEY = "OMR_SESSION_V10";
+const CFG_KEY = "OMR_UNIFIED_CFG_V12";
+const SESSION_KEY = "OMR_SESSION_V12";
 const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxnPwXkusxZ6uUKJyzv-83CD5hjGvaaSjIzUEFsEDe_AlroR6Wq9klzSdd4JgbGiQRMOA/exec";
 
 const SAMPLE_EXAM = {
@@ -782,10 +787,10 @@ function renderExamSelector(prevSelected) {
 }
 
 // ============================================================================
-// 3. ĐỘNG CƠ OMR v10.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
+// 3. ĐỘNG CƠ OMR v12.0 — KHÓA CỨNG 4 Ô VUÔNG ĐEN LỚN & TỌA ĐỘ CHUẨN 100% (1200x960)
 // Đã kiểm chứng thực tế trên Filethu1.pdf: SBD 279503 | Mã đề 123 | 12 MCQ | 2 Đ-S | 8 TLN
 // ============================================================================
-const CALIB_KEY = "OMR_ROI_CALIB_V10";
+const CALIB_KEY = "OMR_ROI_CALIB_V12";
 // Tọa độ tâm-đến-tâm chuẩn hóa trên khung nắn 1200x960 (biên 40px từ 4 ô vuông đen lớn)
 const DEFAULT_ROI = {
   sbd:   { x: 0.0600, y: 0.2005, w: 0.1050, h: 0.2529, cols: 6, rows: 10 },
@@ -836,7 +841,7 @@ document.getElementById("calibRegion").addEventListener("change", syncCalibInput
 
 document.getElementById("btnSaveCalib").addEventListener("click", () => {
   localStorage.setItem(CALIB_KEY, JSON.stringify(SHEET_ROI));
-  alert("✅ Đã lưu cấu hình khung lưới v10.0!");
+  alert("✅ Đã lưu cấu hình khung lưới v12.0!");
 });
 document.getElementById("btnResetCalib").addEventListener("click", () => {
   SHEET_ROI = JSON.parse(JSON.stringify(DEFAULT_ROI));
@@ -882,28 +887,25 @@ function computeLocalPreviewScore(maDe, rawMcq, rawTf, rawSa) {
   return +(mcqS + tfS + saS).toFixed(2);
 }
 
-// Nắn phối cảnh BẤT BIẾN VỊ TRÍ theo đúng 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960 (biên 40px)
-// Hoạt động chính xác 100% cả khi chụp nguyên tờ A4 từ xa lẫn khi chụp sát/scan PDF!
-function warpIfAvailable(srcCanvas) {
-  if (!document.getElementById("chkUseWarp").checked || typeof cv === "undefined" || !cv.Mat) {
-    return { canvas: srcCanvas, warped: false };
-  }
-  let src, gray, blur, thresh, contours, hierarchy;
+// Nắn phối cảnh v12.0 — CHỐNG TRÀN RAM TRÊN IPHONE/SMARTPHONE (Tự nén về 1600px trước khi chạy OpenCV)
+// Quét 2 lượt (Adaptive + Otsu) để bắt chuẩn 100% 4 Ô VUÔNG ĐEN LỚN bao quanh PHẦN TRẮC NGHIỆM -> 1200x960
+function downscaleCanvas(srcCanvas, maxDim = 1600) {
+  const w = srcCanvas.width, h = srcCanvas.height;
+  if (Math.max(w, h) <= maxDim) return srcCanvas;
+  const scale = maxDim / Math.max(w, h);
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
+  c.getContext("2d").drawImage(srcCanvas, 0, 0, c.width, c.height);
+  return c;
+}
+
+function findBest4SquaresFromBinary(threshMat, grayMat, w, h) {
+  let contours = new cv.MatVector(), hierarchy = new cv.Mat();
   try {
-    src = cv.imread(srcCanvas);
-    gray = new cv.Mat(); blur = new cv.Mat(); thresh = new cv.Mat();
-    contours = new cv.MatVector(); hierarchy = new cv.Mat();
-    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
-    cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
-
-    const w = src.cols, h = src.rows;
-    let blk = Math.max(21, Math.floor(Math.min(w, h) / 25));
-    if (blk % 2 === 0) blk += 1;
-    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, blk, 12);
-    cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-    const minArea = (w * h) * 0.00015;
-    const maxArea = (w * h) * 0.020;
+    cv.findContours(threshMat, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+    const minArea = (w * h) * 0.00012;
+    const maxArea = (w * h) * 0.025;
     const squares = [];
 
     for (let i = 0; i < contours.size(); i++) {
@@ -913,20 +915,18 @@ function warpIfAvailable(srcCanvas) {
       const rect = cv.boundingRect(cnt);
       const ratio = rect.width / Math.max(1, rect.height);
       const fill = area / Math.max(1, rect.width * rect.height);
-      if (ratio > 0.65 && ratio < 1.50 && fill > 0.62) {
-        // Kiểm tra thực sự là ô đen đặc (độ sáng trung bình < 135)
-        const roiMat = gray.roi(rect);
+      if (ratio > 0.62 && ratio < 1.60 && fill > 0.58) {
+        const roiMat = grayMat.roi(rect);
         const meanVal = cv.mean(roiMat)[0];
         roiMat.delete();
-        if (meanVal < 135) {
+        if (meanVal < 145) {
           squares.push({ cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2, area });
         }
       }
     }
 
-    // Lấy tối đa 20 ô vuông đen lớn nhất và tìm bộ 4 ô tạo thành hình chữ nhật ngang (tỷ lệ ~1.36)
     squares.sort((a, b) => b.area - a.area);
-    const top = squares.slice(0, 20);
+    const top = squares.slice(0, 22);
     const n = top.length;
     let bestQuad = null, bestScore = -1;
 
@@ -937,7 +937,7 @@ function warpIfAvailable(srcCanvas) {
             const pts = [top[i], top[j], top[k], top[l]];
             const aMax = Math.max(pts[0].area, pts[1].area, pts[2].area, pts[3].area);
             const aMin = Math.min(pts[0].area, pts[1].area, pts[2].area, pts[3].area);
-            if (aMax / Math.max(1, aMin) > 2.3) continue;
+            if (aMax / Math.max(1, aMin) > 2.6) continue;
 
             const byY = pts.slice().sort((p, q) => p.cy - q.cy);
             const top2 = byY.slice(0, 2).sort((p, q) => p.cx - q.cx);
@@ -946,20 +946,20 @@ function warpIfAvailable(srcCanvas) {
 
             const wTop = tr.cx - tl.cx, wBot = br.cx - bl.cx;
             const hLeft = bl.cy - tl.cy, hRight = br.cy - tr.cy;
-            if (Math.min(wTop, wBot, hLeft, hRight) < Math.min(w, h) * 0.22) continue;
-            if (Math.max(wTop, wBot) / Math.max(1, Math.min(wTop, wBot)) > 1.28) continue;
-            if (Math.max(hLeft, hRight) / Math.max(1, Math.min(hLeft, hRight)) > 1.28) continue;
+            if (Math.min(wTop, wBot, hLeft, hRight) < Math.min(w, h) * 0.20) continue;
+            if (Math.max(wTop, wBot) / Math.max(1, Math.min(wTop, wBot)) > 1.32) continue;
+            if (Math.max(hLeft, hRight) / Math.max(1, Math.min(hLeft, hRight)) > 1.32) continue;
 
             const avgW = (wTop + wBot) / 2, avgH = (hLeft + hRight) / 2;
             const ar = avgW / Math.max(1, avgH);
-            if (ar < 1.05 || ar > 1.70) continue;
+            if (ar < 1.00 || ar > 1.75) continue;
 
-            if (Math.abs(tl.cy - tr.cy) > avgW * 0.22) continue;
-            if (Math.abs(bl.cy - br.cy) > avgW * 0.22) continue;
-            if (Math.abs(tl.cx - bl.cx) > avgH * 0.22) continue;
-            if (Math.abs(tr.cx - br.cx) > avgH * 0.22) continue;
+            if (Math.abs(tl.cy - tr.cy) > avgW * 0.25) continue;
+            if (Math.abs(bl.cy - br.cy) > avgW * 0.25) continue;
+            if (Math.abs(tl.cx - bl.cx) > avgH * 0.25) continue;
+            if (Math.abs(tr.cx - br.cx) > avgH * 0.25) continue;
 
-            const arBonus = 1.0 - Math.abs(ar - 1.36) * 0.5;
+            const arBonus = 1.0 - Math.abs(ar - 1.36) * 0.45;
             const score = (pts[0].area + pts[1].area + pts[2].area + pts[3].area) * arBonus * (avgW * avgH);
             if (score > bestScore) {
               bestScore = score;
@@ -969,8 +969,42 @@ function warpIfAvailable(srcCanvas) {
         }
       }
     }
+    return bestQuad;
+  } finally {
+    contours.delete(); hierarchy.delete();
+  }
+}
 
-    if (!bestQuad) return { canvas: srcCanvas, warped: false };
+function warpIfAvailable(srcCanvas, manualCorners = null) {
+  const safeCanvas = downscaleCanvas(srcCanvas, 1600);
+  if (!document.getElementById("chkUseWarp").checked || typeof cv === "undefined" || !cv.Mat) {
+    return { canvas: safeCanvas, warped: false };
+  }
+  let src, gray, blur, thresh1, thresh2;
+  try {
+    src = cv.imread(safeCanvas);
+    const w = src.cols, h = src.rows;
+    let bestQuad = manualCorners;
+
+    if (!bestQuad) {
+      gray = new cv.Mat(); blur = new cv.Mat(); thresh1 = new cv.Mat(); thresh2 = new cv.Mat();
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
+
+      // Lượt 1: Adaptive Threshold (tốt khi ảnh bị bóng đèn không đều)
+      let blk = Math.max(21, Math.min(71, Math.floor(Math.min(w, h) / 22)));
+      if (blk % 2 === 0) blk += 1;
+      cv.adaptiveThreshold(blur, thresh1, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, blk, 10);
+      bestQuad = findBest4SquaresFromBinary(thresh1, gray, w, h);
+
+      // Lượt 2 (dự phòng): Otsu Threshold (tốt khi ảnh chụp tương phản cao / nền tối)
+      if (!bestQuad) {
+        cv.threshold(blur, thresh2, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU);
+        bestQuad = findBest4SquaresFromBinary(thresh2, gray, w, h);
+      }
+    }
+
+    if (!bestQuad) return { canvas: safeCanvas, warped: false };
 
     const { tl, tr, br, bl } = bestQuad;
     const outW = 1200, outH = 960;
@@ -983,11 +1017,12 @@ function warpIfAvailable(srcCanvas) {
     cv.imshow(outC, dst);
     srcTri.delete(); dstTri.delete(); M.delete(); dst.delete();
     return { canvas: outC, warped: true };
-  } catch (_) {
-    return { canvas: srcCanvas, warped: false };
+  } catch (e) {
+    console.error("Warp error:", e);
+    return { canvas: safeCanvas, warped: false };
   } finally {
     if (src) src.delete(); if (gray) gray.delete(); if (blur) blur.delete();
-    if (thresh) thresh.delete(); if (contours) contours.delete(); if (hierarchy) hierarchy.delete();
+    if (thresh1) thresh1.delete(); if (thresh2) thresh2.delete();
   }
 }
 
@@ -1034,9 +1069,68 @@ function pickMarkAdaptive(darknessList, labels, minDelta = 18) {
   return { val: top1.l, idx: top1.idx, flag: d1 < (minDelta + 6) ? "LOW_CONF" : "OK" };
 }
 
-function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null) {
+/**
+ * BƯỚC 2 (v12.0): TÌM CÁC Ô VUÔNG ĐEN NHỎ BÊN TRONG KHUNG 1200x960
+ * Dùng 4 ô vuông nhỏ bao quanh từng phân khu (SBD, Mã đề, MCQ 1-12, Câu 13, Câu 14, 8 ô TLN)
+ * để khóa khít từng vùng quét cục bộ, triệt tiêu hoàn toàn sai lệch do giấy cong hoặc nghiêng.
+ */
+function detectSmallMarkersInWarped(grayCanvas) {
+  if (typeof cv === "undefined" || !cv.Mat) return [];
+  let src, gray, blur, thresh, contours, hierarchy;
+  const pts = [];
+  try {
+    src = cv.imread(grayCanvas);
+    gray = new cv.Mat(); blur = new cv.Mat(); thresh = new cv.Mat();
+    contours = new cv.MatVector(); hierarchy = new cv.Mat();
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray, blur, new cv.Size(3, 3), 0);
+    cv.adaptiveThreshold(blur, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+    cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+    for (let i = 0; i < contours.size(); i++) {
+      const cnt = contours.get(i);
+      const area = cv.contourArea(cnt);
+      if (area < 220 || area > 950) continue;
+      const rect = cv.boundingRect(cnt);
+      const ratio = rect.width / Math.max(1, rect.height);
+      const fill = area / Math.max(1, rect.width * rect.height);
+      if (rect.width >= 14 && rect.width <= 34 && rect.height >= 14 && rect.height <= 34 && ratio > 0.70 && ratio < 1.40 && fill > 0.65) {
+        const roiM = gray.roi(rect);
+        const meanV = cv.mean(roiM)[0];
+        roiM.delete();
+        if (meanV < 120) {
+          pts.push({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        }
+      }
+    }
+  } catch (_) {}
+  finally {
+    if (src) src.delete(); if (gray) gray.delete(); if (blur) blur.delete();
+    if (thresh) thresh.delete(); if (contours) contours.delete(); if (hierarchy) hierarchy.delete();
+  }
+  return pts;
+}
+
+// Tìm ô vuông nhỏ gần vị trí kỳ vọng nhất (trong bán kính maxDist px)
+function snapMarker(markers, expX, expY, maxDist = 28) {
+  let best = null, bestD = maxDist;
+  for (const m of markers) {
+    const d = Math.hypot(m.x - expX, m.y - expY);
+    if (d < bestD) { bestD = d; best = m; }
+  }
+  return best || { x: expX, y: expY, fallback: true };
+}
+
+// Nội suy song tuyến (bilinear) điểm (u, v) trong tứ giác 4 ô vuông nhỏ (tl, tr, br, bl)
+function bilerp(tl, tr, br, bl, u, v) {
+  const topX = tl.x + (tr.x - tl.x) * u, topY = tl.y + (tr.y - tl.y) * u;
+  const botX = bl.x + (br.x - bl.x) * u, botY = bl.y + (br.y - bl.y) * u;
+  return { x: topX + (botX - topX) * v, y: topY + (botY - topY) * v };
+}
+
+function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null, manualCorners = null) {
   LAST_RAW_CANVAS = srcCanvas;
-  const prep = warpIfAvailable(srcCanvas);
+  const prep = warpIfAvailable(srcCanvas, manualCorners);
   const gray = toPencilGray(prep.canvas);
   const ctx = gray.getContext("2d");
   const W = gray.width, H = gray.height;
@@ -1044,94 +1138,149 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null) {
   const flags = [], overlayBoxes = [], overlayMarks = [];
   if (!prep.warped) flags.push("CHUA_BAT_DU_4_O_DEN");
 
-  // 1. SBD (6 cột x 10 số) & MÃ ĐỀ (3 cột x 10 số) — tọa độ tâm-đến-tâm
+  // BƯỚC 2: Tìm các ô vuông đen nhỏ bên trong khung đã nắn (1200x960)
+  const smalls = prep.warped ? detectSmallMarkersInWarped(prep.canvas) : [];
+  const sx = (nx) => nx * W, sy = (ny) => ny * H;
+
+  // Các mốc ô vuông nhỏ chuẩn trên khung 1200x960
+  const m_mcq_tl = snapMarker(smalls, sx(0.3246), sy(0.0797));
+  const m_mcq_tr = snapMarker(smalls, sx(0.5246), sy(0.0807));
+  const m_tf_tr  = snapMarker(smalls, sx(0.6729), sy(0.0807));
+  const m_sbd_tr = snapMarker(smalls, sx(0.1946), sy(0.1901));
+  const m_tf_ml  = snapMarker(smalls, sx(0.5271), sy(0.2844));
+  const m_tf_mr  = snapMarker(smalls, sx(0.6754), sy(0.2839));
+  const m_sbd_bl = snapMarker(smalls, sx(0.0296), sy(0.4849));
+  const m_sbd_br = snapMarker(smalls, sx(0.1954), sy(0.4734));
+  const m_mcq_bl = snapMarker(smalls, sx(0.3258), sy(0.4729));
+  const m_mcq_br = snapMarker(smalls, sx(0.5238), sy(0.4724));
+  const m_tf_br  = snapMarker(smalls, sx(0.6717), sy(0.4740));
+
+  const snappedCount = smalls.length;
+
+  // 1. VÙNG SBD (6 cột x 10 số) — neo theo 4 góc nhỏ vùng SBD
+  const sbdTL = { x: m_sbd_bl.x, y: m_sbd_tr.y };
+  const sbdTR = m_sbd_tr, sbdBL = m_sbd_bl, sbdBR = m_sbd_br;
+  overlayBoxes.push({ x: sbdTL.x, y: sbdTL.y, w: sbdTR.x - sbdTL.x, h: sbdBL.y - sbdTL.y, color: "#2563eb", label: "SBD" });
   const digits = ["0","1","2","3","4","5","6","7","8","9"];
-  const readDigitCols = (roi, tag) => {
-    overlayBoxes.push({ x: roi.x * W - 12, y: roi.y * H - 12, w: roi.w * W + 24, h: roi.h * H + 24, color: "#2563eb", label: tag });
-    let out = "";
-    const stepX = roi.cols > 1 ? (roi.w * W) / (roi.cols - 1) : 0;
-    const stepY = (roi.h * H) / 9;
-    for (let c = 0; c < roi.cols; c++) {
-      const cx = roi.x * W + c * stepX;
-      const darks = digits.map((_, r) => measureDarkAtCenter(ctx, cx, roi.y * H + r * stepY, 5));
-      const p = pickMarkAdaptive(darks, digits, minDelta);
-      if (p.idx >= 0) overlayMarks.push({ x: cx, y: roi.y * H + p.idx * stepY, r: 9, ok: p.flag === "OK" });
-      out += p.val || "";
+  let sbd = "";
+  for (let c = 0; c < 6; c++) {
+    const u = 0.184 + c * 0.1275;
+    const darks = digits.map((_, r) => {
+      const pt = bilerp(sbdTL, sbdTR, sbdBR, sbdBL, u, 0.036 + r * 0.0985);
+      return measureDarkAtCenter(ctx, pt.x, pt.y, 5);
+    });
+    const p = pickMarkAdaptive(darks, digits, minDelta);
+    if (p.idx >= 0) {
+      const pt = bilerp(sbdTL, sbdTR, sbdBR, sbdBL, u, 0.036 + p.idx * 0.0985);
+      overlayMarks.push({ x: pt.x, y: pt.y, r: 9, ok: p.flag === "OK" });
     }
-    return out;
-  };
-  const sbd = readDigitCols(SHEET_ROI.sbd, "SBD");
-  const maDe = readDigitCols(SHEET_ROI.code, "MÃ ĐỀ");
+    sbd += p.val || "";
+  }
+
+  // 2. VÙNG MÃ ĐỀ (3 cột x 10 số) — neo theo 4 góc nhỏ vùng MÃ ĐỀ
+  const mdTL = m_sbd_tr, mdTR = { x: m_mcq_tl.x, y: m_sbd_tr.y }, mdBL = m_sbd_br, mdBR = m_mcq_bl;
+  overlayBoxes.push({ x: mdTL.x, y: mdTL.y, w: mdTR.x - mdTL.x, h: mdBL.y - mdTL.y, color: "#2563eb", label: "MÃ ĐỀ" });
+  let maDe = "";
+  for (let c = 0; c < 3; c++) {
+    const u = 0.326 + c * 0.165;
+    const darks = digits.map((_, r) => {
+      const pt = bilerp(mdTL, mdTR, mdBR, mdBL, u, 0.036 + r * 0.0992);
+      return measureDarkAtCenter(ctx, pt.x, pt.y, 5);
+    });
+    const p = pickMarkAdaptive(darks, digits, minDelta);
+    if (p.idx >= 0) {
+      const pt = bilerp(mdTL, mdTR, mdBR, mdBL, u, 0.036 + p.idx * 0.0992);
+      overlayMarks.push({ x: pt.x, y: pt.y, r: 9, ok: p.flag === "OK" });
+    }
+    maDe += p.val || "";
+  }
   if (!/^\d{3}$/.test(maDe)) flags.push("MA_DE_CHUA_RO");
 
-  // 2. Phần I: 12 câu MCQ (A, B, C, D)
+  // 3. VÙNG MCQ 1–12 — neo chính xác 100% theo 4 ô vuông nhỏ (m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl)
+  overlayBoxes.push({ x: m_mcq_tl.x, y: m_mcq_tl.y, w: m_mcq_tr.x - m_mcq_tl.x, h: m_mcq_bl.y - m_mcq_tl.y, color: "#0284c7", label: "MCQ 1-12" });
   const mcq = [];
-  const mR = SHEET_ROI.mcq12;
-  overlayBoxes.push({ x: mR.x * W - 12, y: mR.y * H - 12, w: mR.w * W + 24, h: mR.h * H + 24, color: "#0284c7", label: "MCQ 1-12" });
-  const mStepX = (mR.w * W) / 3, mStepY = (mR.h * H) / 11;
-  for (let r = 0; r < mR.rows; r++) {
-    const cy = mR.y * H + r * mStepY;
-    const darks = [0,1,2,3].map(o => measureDarkAtCenter(ctx, mR.x * W + o * mStepX, cy, 5));
+  for (let r = 0; r < 12; r++) {
+    const v = 0.171 + r * 0.0721;
+    const darks = [0,1,2,3].map(o => {
+      const pt = bilerp(m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl, 0.378 + o * 0.1545, v);
+      return measureDarkAtCenter(ctx, pt.x, pt.y, 5);
+    });
     const p = pickMarkAdaptive(darks, ["A","B","C","D"], minDelta);
     if (p.flag === "MULTI_MARK" || p.flag === "LOW_CONF") flags.push(`C${r+1}:${p.flag}`);
-    if (p.idx >= 0) overlayMarks.push({ x: mR.x * W + p.idx * mStepX, y: cy, r: 9, ok: p.flag === "OK" });
+    if (p.idx >= 0) {
+      const pt = bilerp(m_mcq_tl, m_mcq_tr, m_mcq_br, m_mcq_bl, 0.378 + p.idx * 0.1545, v);
+      overlayMarks.push({ x: pt.x, y: pt.y, r: 9, ok: p.flag === "OK" });
+    }
     mcq.push(p.val);
   }
 
-  // 3. Phần II: Câu 13 & Câu 14 (Đúng - Sai)
-  const readTfBox = (roi, tag) => {
-    overlayBoxes.push({ x: roi.x * W - 12, y: roi.y * H - 12, w: roi.w * W + 24, h: roi.h * H + 24, color: "#7c3aed", label: tag });
-    const stepY = (roi.h * H) / 3;
-    const xT = roi.x * W, xF = (roi.x + roi.w) * W;
+  // 4. VÙNG ĐÚNG-SAI Câu 13 & Câu 14 — mỗi câu neo theo đúng 4 ô vuông nhỏ của chính nó!
+  const readTfBy4Squares = (tl, tr, br, bl, tag) => {
+    overlayBoxes.push({ x: tl.x, y: tl.y, w: tr.x - tl.x, h: bl.y - tl.y, color: "#7c3aed", label: tag });
     let ans = "";
     for (let k = 0; k < 4; k++) {
-      const cy = roi.y * H + k * stepY;
-      const dT = measureDarkAtCenter(ctx, xT, cy, 5);
-      const dF = measureDarkAtCenter(ctx, xF, cy, 5);
-      const diff = Math.abs(dT - dF);
-      let pick = { val: "_", x: -1 };
-      if (diff >= Math.max(14, minDelta * 0.85)) pick = dT > dF ? { val: "Đ", x: xT } : { val: "S", x: xF };
-      if (pick.x >= 0) overlayMarks.push({ x: pick.x, y: cy, r: 9, ok: true });
-      ans += pick.val;
+      const v = 0.448 + k * 0.139;
+      const pT = bilerp(tl, tr, br, bl, 0.468, v);
+      const pF = bilerp(tl, tr, br, bl, 0.748, v);
+      const dT = measureDarkAtCenter(ctx, pT.x, pT.y, 5);
+      const dF = measureDarkAtCenter(ctx, pF.x, pF.y, 5);
+      if (Math.abs(dT - dF) >= Math.max(14, minDelta * 0.85)) {
+        const isTrue = dT > dF;
+        ans += isTrue ? "Đ" : "S";
+        overlayMarks.push({ x: isTrue ? pT.x : pF.x, y: isTrue ? pT.y : pF.y, r: 9, ok: true });
+      } else {
+        ans += "_";
+      }
     }
     return ans;
   };
-  const tf = [readTfBox(SHEET_ROI.tf13, "Câu 13"), readTfBox(SHEET_ROI.tf14, "Câu 14")];
+  const tf = [
+    readTfBy4Squares(m_mcq_tr, m_tf_tr, m_tf_mr, m_tf_ml, "Câu 13"),
+    readTfBy4Squares(m_tf_ml, m_tf_mr, m_tf_br, m_mcq_br, "Câu 14")
+  ];
 
-  // 4. Phần III: 8 ô Trả lời ngắn (15a -> 17b), mỗi ô 4 cột ghép thành 1 chuỗi đáp án
-  const sa = [];
-  const sR = SHEET_ROI.sa8;
+  // 5. VÙNG 8 Ô TRẢ LỜI NGẮN (15a -> 17b) — mỗi ô neo theo 4 ô vuông nhỏ trên/dưới của chính nó!
+  const saDivExpX = [0.026, 0.1437, 0.2604, 0.3779, 0.4971, 0.6121, 0.7300, 0.8492, 0.968];
+  const topDiv = saDivExpX.map((nx, idx) => (idx === 0 || idx === 8) ? { x: sx(nx), y: sy(0.5185) } : snapMarker(smalls, sx(nx), sy(0.5185)));
+  const botDiv = saDivExpX.map((nx, idx) => (idx === 0 || idx === 8) ? { x: sx(nx), y: sy(0.9315) } : snapMarker(smalls, sx(nx), sy(0.9315)));
+  overlayBoxes.push({ x: topDiv[0].x, y: topDiv[0].y, w: topDiv[8].x - topDiv[0].x, h: botDiv[0].y - topDiv[0].y, color: "#d97706", label: "TLN 15a-17b" });
+
   const saLabels = ["-",",","0","1","2","3","4","5","6","7","8","9"];
-  overlayBoxes.push({ x: sR.x * W - 12, y: sR.y * H - 12, w: sR.w * W + 24, h: sR.h * H + 24, color: "#d97706", label: "TLN 15a-17b" });
-  const saStepY = (sR.h * H) / 11;
-  const boxStep = (sR.boxStep || 0.1169) * W;
-  const colStep = (sR.colStep || 0.0203) * W;
-  for (let b = 0; b < sR.boxes; b++) {
-    const bx0 = sR.x * W + b * boxStep;
+  const sa = [];
+  for (let b = 0; b < 8; b++) {
+    const bTL = topDiv[b], bTR = topDiv[b + 1], bBL = botDiv[b], bBR = botDiv[b + 1];
     let valStr = "";
-    for (let c = 0; c < sR.colsPerBox; c++) {
-      const cx = bx0 + c * colStep;
+    for (let c = 0; c < 4; c++) {
+      const u = 0.28 + c * 0.173;
       const validRows = c === 0 ? [0,2,3,4,5,6,7,8,9,10,11]
                       : (c === 1 || c === 2) ? [1,2,3,4,5,6,7,8,9,10,11]
                       : [2,3,4,5,6,7,8,9,10,11];
-      const darks = validRows.map(r => measureDarkAtCenter(ctx, cx, sR.y * H + r * saStepY, 4));
+      const darks = validRows.map(r => {
+        const pt = bilerp(bTL, bTR, bBR, bBL, u, 0.264 + r * 0.0564);
+        return measureDarkAtCenter(ctx, pt.x, pt.y, 4);
+      });
       const lbls = validRows.map(r => saLabels[r]);
       const p = pickMarkAdaptive(darks, lbls, Math.max(20, minDelta + 4));
       if (p.idx >= 0) {
         const realRow = validRows[p.idx];
-        overlayMarks.push({ x: cx, y: sR.y * H + realRow * saStepY, r: 8, ok: p.flag === "OK" });
+        const pt = bilerp(bTL, bTR, bBR, bBL, u, 0.264 + realRow * 0.0564);
+        overlayMarks.push({ x: pt.x, y: pt.y, r: 8, ok: p.flag === "OK" });
         valStr += p.val;
       }
     }
     sa.push(valStr);
   }
 
-  // Vẽ khung lưới & vòng tròn xanh/đỏ trực quan lên previewCanvas
+  // Vẽ khung 2 tầng (ô vuông nhỏ màu xanh ngọc + khung phân khu + vòng tròn đáp án) lên previewCanvas
   const targetVis = displayCanvas || document.getElementById("previewCanvas");
   if (targetVis && document.getElementById("chkShowGrid")?.checked) {
     targetVis.width = prep.canvas.width; targetVis.height = prep.canvas.height;
     const vctx = targetVis.getContext("2d");
     vctx.drawImage(prep.canvas, 0, 0);
+    smalls.forEach(m => {
+      vctx.strokeStyle = "#06b6d4"; vctx.lineWidth = 2;
+      vctx.strokeRect(m.x - 10, m.y - 10, 20, 20);
+    });
     overlayBoxes.forEach(bx => {
       vctx.strokeStyle = bx.color; vctx.lineWidth = 2;
       vctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
@@ -1160,7 +1309,7 @@ function scanCanvasToRecord(srcCanvas, sourceLabel, displayCanvas = null) {
     hoTen: matched ? matched.ho_ten : "[Chưa khớp SBD]",
     khoi: matched ? matched.khoi : document.getElementById("globalKhoi").value,
     lop: matched ? matched.lop : (document.getElementById("globalLopSel").value === "ALL" ? (STATE.classesInKhoi[0] || "CHUA_PHAN_LOP") : document.getElementById("globalLopSel").value),
-    maDe: maDe || "", rawMcq: mcq, rawTf: tf, rawSa: sa, previewScore, warped: prep.warped, flags
+    maDe: maDe || "", rawMcq: mcq, rawTf: tf, rawSa: sa, previewScore, warped: prep.warped, snappedCount, flags
   };
 }
 
@@ -1224,8 +1373,9 @@ document.getElementById("btnScanBatchFiles").addEventListener("click", async () 
     } else if (f.type.startsWith("image/")) {
       msg.textContent = `⚡ Đang quét ảnh ${f.name}...`;
       const img = await createImageBitmap(f);
-      c.width = img.width; c.height = img.height;
-      c.getContext("2d").drawImage(img, 0, 0);
+      const sc = Math.min(1, 1600 / Math.max(img.width, img.height));
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
       STATE.batchQueue.push(scanCanvasToRecord(off, f.name, c));
       renderBatchQueue();
@@ -1234,16 +1384,107 @@ document.getElementById("btnScanBatchFiles").addEventListener("click", async () 
   msg.textContent = `✅ Đã quét xong! Hiện có ${STATE.batchQueue.length} bài trong Lô chờ. Kiểm tra SBD/Mã đề rồi bấm Đẩy lên Sheet.`;
 });
 
-// Camera liên tục
+// Camera liên tục + BẮT KHUNG 4 Ô VUÔNG ĐEN LỚN TRỰC TIẾP (LIVE AUTO-LOCK)
+let LIVE_LOCK_TIMER = null;
+let STABLE_LOCK_COUNT = 0;
+
+function stopLiveLockLoop() {
+  if (LIVE_LOCK_TIMER) { clearInterval(LIVE_LOCK_TIMER); LIVE_LOCK_TIMER = null; }
+  STABLE_LOCK_COUNT = 0;
+  const ov = document.getElementById("camOverlay");
+  if (ov) ov.getContext("2d").clearRect(0, 0, ov.width, ov.height);
+}
+
+function startLiveLockLoop() {
+  stopLiveLockLoop();
+  const v = document.getElementById("camVideo");
+  const ov = document.getElementById("camOverlay");
+  const probe = document.createElement("canvas");
+  LIVE_LOCK_TIMER = setInterval(() => {
+    if (!STATE.camStream || !v.videoWidth || typeof cv === "undefined" || !cv.Mat) return;
+    const pw = 480, ph = Math.round((v.videoHeight / v.videoWidth) * 480);
+    probe.width = pw; probe.height = ph;
+    probe.getContext("2d").drawImage(v, 0, 0, pw, ph);
+
+    let src, gray, blur, th;
+    let quad = null;
+    try {
+      src = cv.imread(probe);
+      gray = new cv.Mat(); blur = new cv.Mat(); th = new cv.Mat();
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
+      cv.adaptiveThreshold(blur, th, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+      quad = findBest4SquaresFromBinary(th, gray, pw, ph);
+    } catch (_) {}
+    finally {
+      if (src) src.delete(); if (gray) gray.delete(); if (blur) blur.delete(); if (th) th.delete();
+    }
+
+    ov.width = pw; ov.height = ph;
+    const octx = ov.getContext("2d");
+    octx.clearRect(0, 0, pw, ph);
+    if (quad) {
+      STABLE_LOCK_COUNT++;
+      octx.strokeStyle = "#22c55e"; octx.lineWidth = 4;
+      octx.beginPath();
+      octx.moveTo(quad.tl.cx, quad.tl.cy); octx.lineTo(quad.tr.cx, quad.tr.cy);
+      octx.lineTo(quad.br.cx, quad.br.cy); octx.lineTo(quad.bl.cx, quad.bl.cy);
+      octx.closePath(); octx.stroke();
+      document.getElementById("camMsg").textContent = `🎯 Đã khóa 4 ô vuông đen lớn (${STABLE_LOCK_COUNT}/2)... Giữ chắc tay!`;
+      if (STABLE_LOCK_COUNT >= 2 && document.getElementById("chkAutoSnap")?.checked) {
+        STABLE_LOCK_COUNT = -6; // Nghỉ 2.5 giây sau khi tự chụp để đổi tờ khác
+        document.getElementById("btnCamSnapAdd").click();
+      }
+    } else {
+      STABLE_LOCK_COUNT = Math.min(0, STABLE_LOCK_COUNT + 1);
+    }
+  }, 420);
+}
+
 document.getElementById("btnCamOn").addEventListener("click", async () => {
   try {
     STATE.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     document.getElementById("camVideo").srcObject = STATE.camStream;
     const track = STATE.camStream.getVideoTracks()[0];
     document.getElementById("btnCamFlash").classList.toggle("hidden", !(track.getCapabilities && track.getCapabilities().torch));
-    document.getElementById("camMsg").textContent = "Camera HD đã bật. Đưa từng phiếu vào khung xanh và bấm Chụp liên tiếp.";
+    document.getElementById("camMsg").textContent = "Camera HD đã bật. Đưa 4 ô vuông đen lớn vào khung hình để tự khóa & chụp.";
+    startLiveLockLoop();
   } catch (e) {
     document.getElementById("camMsg").textContent = "Lỗi camera: " + e.message;
+  }
+});
+
+// CHẾ ĐỘ CHẤM 4 GÓC ĐEN THỦ CÔNG (KHI ẢNH QUÁ TỐI HOẶC MẤT 1 GÓC)
+let MANUAL_4_PTS = [];
+let MANUAL_4_MODE = false;
+document.getElementById("btnManual4Corners").addEventListener("click", () => {
+  if (!LAST_RAW_CANVAS) { alert("Hãy chụp hoặc tải 1 ảnh phiếu trước."); return; }
+  MANUAL_4_MODE = true;
+  MANUAL_4_PTS = [];
+  const c = document.getElementById("previewCanvas");
+  const safe = downscaleCanvas(LAST_RAW_CANVAS, 1600);
+  c.width = safe.width; c.height = safe.height;
+  c.getContext("2d").drawImage(safe, 0, 0);
+  document.getElementById("omrFlagsMsg").textContent = "✋ Chạm lần lượt vào 4 Ô VUÔNG ĐEN LỚN theo thứ tự: 1.Trên-Trái → 2.Trên-Phải → 3.Dưới-Phải → 4.Dưới-Trái.";
+});
+
+document.getElementById("previewCanvas").addEventListener("click", (e) => {
+  if (!MANUAL_4_MODE) return;
+  const c = document.getElementById("previewCanvas");
+  const rect = c.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) * (c.width / rect.width);
+  const cy = (e.clientY - rect.top) * (c.height / rect.height);
+  MANUAL_4_PTS.push({ cx, cy });
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 14px Arial"; ctx.fillText(String(MANUAL_4_PTS.length), cx - 4, cy + 5);
+  if (MANUAL_4_PTS.length === 4) {
+    MANUAL_4_MODE = false;
+    const corners = { tl: MANUAL_4_PTS[0], tr: MANUAL_4_PTS[1], br: MANUAL_4_PTS[2], bl: MANUAL_4_PTS[3] };
+    const rec = scanCanvasToRecord(LAST_RAW_CANVAS, "KhóaTay4Góc", c, corners);
+    STATE.batchQueue.push(rec);
+    renderBatchQueue();
+    document.getElementById("omrFlagsMsg").textContent = `✅ Đã cắt nắn 4 góc thủ công (Neo ${rec.snappedCount} ô nhỏ) | SBD:${rec.sbd || "?"} | Mã đề:${rec.maDe || "?"} | Dự kiến:${rec.previewScore !== "" ? rec.previewScore + "đ" : "—"}`;
   }
 });
 document.getElementById("btnCamFlash").addEventListener("click", async () => {
@@ -1252,6 +1493,7 @@ document.getElementById("btnCamFlash").addEventListener("click", async () => {
   try { await STATE.camStream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: STATE.torchOn }] }); } catch (_) {}
 });
 document.getElementById("btnCamOff").addEventListener("click", () => {
+  stopLiveLockLoop();
   if (STATE.camStream) { STATE.camStream.getTracks().forEach(t => t.stop()); STATE.camStream = null; }
   document.getElementById("camVideo").srcObject = null;
   document.getElementById("btnCamFlash").classList.add("hidden");
@@ -1275,8 +1517,10 @@ document.getElementById("nativeCamInput").addEventListener("change", async (e) =
   if (!f) return;
   const c = document.getElementById("previewCanvas");
   const img = await createImageBitmap(f);
-  c.width = img.width; c.height = img.height;
-  c.getContext("2d").drawImage(img, 0, 0);
+  const maxD = 1600;
+  const sc = Math.min(1, maxD / Math.max(img.width, img.height));
+  c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const off = document.createElement("canvas"); off.width = c.width; off.height = c.height; off.getContext("2d").drawImage(c, 0, 0);
   const rec = scanCanvasToRecord(off, `CameraGoc #${STATE.batchQueue.length + 1}`, c);
   STATE.batchQueue.push(rec);
@@ -1809,7 +2053,7 @@ function downloadCSV(name, headers, rows) {
 
 
 // ============================================================================
-// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v10.0)
+// 7. KHO GOOGLE DRIVE & LƯU BÁO CÁO TỔNG KẾT LÊN DRIVE (v12.0)
 // ============================================================================
 function renderDriveFileList(elId, files) {
   const el = document.getElementById(elId);
